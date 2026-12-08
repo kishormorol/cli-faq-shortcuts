@@ -8,7 +8,7 @@ are welcome, especially history compatibility fixes and clearer setup instructio
 You need Git and Python 3.9 or newer. The extractor and tests use only the standard library.
 
 ```bash
-git clone https://github.com/kishormorol/cli-faq-shortcuts.git
+git clone https://github.com/frontsteplabs/cli-faq-shortcuts.git
 cd cli-faq-shortcuts
 python -m unittest discover tests -v
 python scripts/extract_asks.py --help

@@ -7,11 +7,11 @@
     "name": "Md. Kishor Morol",
     "url": "https://github.com/kishormorol"
   },
-  "homepage": "https://github.com/kishormorol/cli-faq-shortcuts",
-  "repository": "https://github.com/kishormorol/cli-faq-shortcuts",
-  "documentationUrl": "https://github.com/kishormorol/cli-faq-shortcuts#readme",
-  "supportUrl": "https://github.com/kishormorol/cli-faq-shortcuts/issues",
-  "privacyPolicyUrl": "https://github.com/kishormorol/cli-faq-shortcuts#privacy",
+  "homepage": "https://github.com/frontsteplabs/cli-faq-shortcuts",
+  "repository": "https://github.com/frontsteplabs/cli-faq-shortcuts",
+  "documentationUrl": "https://github.com/frontsteplabs/cli-faq-shortcuts#readme",
+  "supportUrl": "https://github.com/frontsteplabs/cli-faq-shortcuts/issues",
+  "privacyPolicyUrl": "https://github.com/frontsteplabs/cli-faq-shortcuts#privacy",
   "license": "Apache-2.0",
   "keywords": [
     "skills",

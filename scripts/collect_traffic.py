@@ -20,7 +20,7 @@ def api(endpoint):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--repo", default="kishormorol/cli-faq-shortcuts")
+    ap.add_argument("--repo", default="frontsteplabs/cli-faq-shortcuts")
     ap.add_argument("--output-dir", type=Path,
                     default=Path.home() / ".local/share/cli-faq-shortcuts/traffic")
     args = ap.parse_args()
