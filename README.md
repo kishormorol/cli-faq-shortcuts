@@ -1,10 +1,10 @@
 # cli-faq-shortcuts
 
-[![License](https://img.shields.io/github/license/frontsteplabs/cli-faq-shortcuts?style=flat)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/frontsteplabs/cli-faq-shortcuts?style=flat)](https://github.com/frontsteplabs/cli-faq-shortcuts/releases)
-[![Tests](https://github.com/frontsteplabs/cli-faq-shortcuts/actions/workflows/test.yml/badge.svg)](https://github.com/frontsteplabs/cli-faq-shortcuts/actions/workflows/test.yml)
+[![License](https://img.shields.io/github/license/kishormorol/cli-faq-shortcuts?style=flat)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/kishormorol/cli-faq-shortcuts?style=flat)](https://github.com/kishormorol/cli-faq-shortcuts/releases)
+[![Tests](https://github.com/kishormorol/cli-faq-shortcuts/actions/workflows/test.yml/badge.svg)](https://github.com/kishormorol/cli-faq-shortcuts/actions/workflows/test.yml)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20·%20Codex%20·%20Cursor-7c3aed?style=flat)](#install)
-[![Stars](https://img.shields.io/github/stars/frontsteplabs/cli-faq-shortcuts?style=flat)](https://github.com/frontsteplabs/cli-faq-shortcuts/stargazers)
+[![Stars](https://img.shields.io/github/stars/kishormorol/cli-faq-shortcuts?style=flat)](https://github.com/kishormorol/cli-faq-shortcuts/stargazers)
 
 **Stop typing the same long request to your coding agent every day.** This
 [Agent Skill](https://agentskills.io) reads your own history, finds the asks you keep
@@ -18,10 +18,10 @@ It works in Claude Code, Codex and Cursor.
 - **Nothing to install but the skill.** The extractor is standard-library Python: no
   packages, API keys, or network calls. Intent grouping happens in your coding agent.
 
-![24-second walkthrough: repeated requests become a proposed /sent shortcut, which the user chooses and then uses to check newsletter delivery. All prompts, counts, and output are synthetic.](https://raw.githubusercontent.com/frontsteplabs/cli-faq-shortcuts/v1.2.0/docs/media/faq-shortcuts-demo.gif)
+![24-second walkthrough: repeated requests become a proposed /sent shortcut, which the user chooses and then uses to check newsletter delivery. All prompts, counts, and output are synthetic.](https://raw.githubusercontent.com/kishormorol/cli-faq-shortcuts/v1.2.0/docs/media/faq-shortcuts-demo.gif)
 
-[Watch or download the 24-second video](https://github.com/frontsteplabs/cli-faq-shortcuts/releases/download/v1.2.0/faq-shortcuts-demo.mp4)
-· [What's new in v1.3.0](https://github.com/frontsteplabs/cli-faq-shortcuts/releases/tag/v1.3.0)
+[Watch or download the 24-second video](https://github.com/kishormorol/cli-faq-shortcuts/releases/download/v1.2.0/faq-shortcuts-demo.mp4)
+· [What's new in v1.3.0](https://github.com/kishormorol/cli-faq-shortcuts/releases/tag/v1.3.0)
 
 The demo illustrates the workflow with synthetic data; it is not a live agent recording.
 
@@ -30,7 +30,7 @@ The demo illustrates the workflow with synthetic data; it is not a live agent re
 **1. Install** (macOS / Linux, needs `git` and Python 3.9+; on Windows see [Windows](#windows)):
 
 ```bash
-git clone https://github.com/frontsteplabs/cli-faq-shortcuts ~/.agents/skills/faq-shortcuts
+git clone https://github.com/kishormorol/cli-faq-shortcuts ~/.agents/skills/faq-shortcuts
 mkdir -p ~/.claude/skills && ln -sfn ~/.agents/skills/faq-shortcuts ~/.claude/skills/faq-shortcuts
 ```
 
@@ -135,7 +135,7 @@ The quick start above is the whole install. It puts the skill where each agent l
 If you only use Claude Code, you can install it as a plugin instead, inside Claude Code:
 
 ```
-/plugin marketplace add frontsteplabs/cli-faq-shortcuts
+/plugin marketplace add kishormorol/cli-faq-shortcuts
 /plugin install faq-shortcuts@cli-faq-shortcuts
 ```
 
@@ -149,7 +149,7 @@ In PowerShell, with `git` and Python 3.9+ installed. A directory junction links 
 into `~/.claude/skills` and, unlike a symlink, needs no admin rights or Developer Mode:
 
 ```powershell
-git clone https://github.com/frontsteplabs/cli-faq-shortcuts "$env:USERPROFILE\.agents\skills\faq-shortcuts"
+git clone https://github.com/kishormorol/cli-faq-shortcuts "$env:USERPROFILE\.agents\skills\faq-shortcuts"
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\faq-shortcuts" -Target "$env:USERPROFILE\.agents\skills\faq-shortcuts"
 ```
@@ -248,7 +248,7 @@ and macOS. See the [changelog](CHANGELOG.md) for unreleased improvements.
 
 Everyone whose pull request is merged appears here:
 
-[![Contributors](https://contrib.rocks/image?repo=frontsteplabs/cli-faq-shortcuts)](https://github.com/frontsteplabs/cli-faq-shortcuts/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=kishormorol/cli-faq-shortcuts)](https://github.com/kishormorol/cli-faq-shortcuts/graphs/contributors)
 
 Built and maintained with help from [Claude Code](https://claude.com/claude-code)
 and [OpenAI Codex](https://openai.com/codex/).
