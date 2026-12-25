@@ -6,6 +6,7 @@
 
 - A [project site](https://kishormorol.github.io/cli-faq-shortcuts/), and two pictures in
   the README. Both live on the `gh-pages` branch, so installs don't download them.
+- A new README demo that starts with the `--top` trial command.
 
 ## v1.4.0
 

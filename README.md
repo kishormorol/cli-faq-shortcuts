@@ -21,10 +21,11 @@ It works in Claude Code, Codex and Cursor.
 - **Nothing to install but the skill.** The extractor is standard-library Python: no
   packages, API keys or network calls. Intent grouping happens in your coding agent.
 
-![24-second walkthrough: repeated requests become a proposed /sent shortcut, which the user chooses and then uses to check newsletter delivery. All prompts, counts, and output are synthetic.](https://raw.githubusercontent.com/kishormorol/cli-faq-shortcuts/v1.2.0/docs/media/faq-shortcuts-demo.gif)
+![Demo in three steps. One command prints the requests typed most often. The agent groups them by meaning and proposes shortcuts, and the user picks two. Then typing /sent checks the newsletter delivery. The history is made up.](https://raw.githubusercontent.com/kishormorol/cli-faq-shortcuts/gh-pages/demo.gif)
 
-The demo shows the workflow with synthetic data; it is not a live agent recording.
-[Watch or download the 24-second video](https://github.com/kishormorol/cli-faq-shortcuts/releases/download/v1.2.0/faq-shortcuts-demo.mp4)
+Step 1 is the script's real output for a made-up history. Steps 2 and 3 are illustrations,
+not a live agent recording.
+[Watch it as a video](https://kishormorol.github.io/cli-faq-shortcuts/demo.mp4)
 · [Release notes](https://github.com/kishormorol/cli-faq-shortcuts/releases)
 · [Changelog](CHANGELOG.md)
 
