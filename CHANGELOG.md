@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A [project site](https://kishormorol.github.io/cli-faq-shortcuts/), and two pictures in
+  the README. Both live on the `gh-pages` branch, so installs don't download them.
+
 ## v1.4.0
 
 ### Added

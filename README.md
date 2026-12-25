@@ -12,6 +12,8 @@
 repeating, and turns each one into a short command, like `/sent` or `/project billing`.
 It works in Claude Code, Codex and Cursor.
 
+**[See the project site](https://kishormorol.github.io/cli-faq-shortcuts/)** for the short version.
+
 - **Built from what you actually typed.** On one real project, a single ask had been
   typed 230 times in different words. You see the counts and pick which become shortcuts.
 - **Secrets stay out.** API keys, tokens and passwords you pasted into old prompts are
@@ -51,7 +53,9 @@ Example output (invented, to show the format):
 
 This quick view only groups requests worded almost the same way. The skill goes further:
 your agent groups asks by intent, however they were worded, and turns the ones you pick
-into shortcuts.
+into shortcuts. The difference on one real project:
+
+![In one real project, the most repeated exact request was typed 14 times. Grouped by meaning, the top request was typed 230 times. Each dot is one time.](https://raw.githubusercontent.com/kishormorol/cli-faq-shortcuts/gh-pages/readme-count.png)
 
 ## Install
 
@@ -111,6 +115,8 @@ verifies the outcome instead of trusting a previous claim. Anything that writes 
 does a dry run first and waits for your yes, so a typo stops at the preview.
 
 ## How it works
+
+![Four steps. Collect: a local script lists every prompt you typed and hides the secrets it recognises. Group: your coding agent groups them by meaning. Choose: you pick which become shortcuts. Write: each pick becomes a small SKILL.md.](https://raw.githubusercontent.com/kishormorol/cli-faq-shortcuts/gh-pages/readme-flow.png)
 
 1. **Collect.** `scripts/extract_asks.py` prints every prompt you typed in the project,
    from Claude Code, Codex and Cursor history. It skips subagent turns and scripted runs,
