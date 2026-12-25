@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>faq-shortcuts: stop typing the same request every day</title>
+<meta name="description" content="Find the requests you keep typing into Claude Code, Codex and Cursor, and turn them into short commands. Local, free and open source.">
+<link rel="canonical" href="https://kishormorol.github.io/cli-faq-shortcuts/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kishormorol.github.io/cli-faq-shortcuts/">
+<meta property="og:title" content="Stop typing the same request every day">
+<meta property="og:description" content="Find the requests you keep typing into Claude Code, Codex and Cursor, and turn them into short commands. Local, free and open source.">
+<meta property="og:image" content="https://kishormorol.github.io/cli-faq-shortcuts/share.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Three ways of asking whether a newsletter went out become one command, /sent">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="#main"><img src="icon-180.png" width="36" height="36" alt=""><span>faq-shortcuts</span></a>
+  <a class="tap strong" href="https://github.com/kishormorol/cli-faq-shortcuts">GitHub</a>
+</header>
+<main id="main">
+  <section class="wrap two hero">
+    <div class="stack">
+      <h1>Stop typing the same request every day.</h1>
+      <p class="lead">faq-shortcuts reads your own Claude Code, Codex and Cursor history, finds what you keep asking, and turns it into short commands.</p>
+      <div class="actions"><a class="btn primary" href="#try">Try it on your history</a><a class="btn" href="https://github.com/kishormorol/cli-faq-shortcuts">Star it on GitHub</a></div>
+    </div>
+    <div class="collapse">
+      <ul><li>did the newsletter actually go out?</li><li>did everyone get the newsletter?</li><li>check delivery and show me the bounces</li></ul>
+      <p class="result"><svg width="28" height="44" viewBox="0 0 28 44" aria-hidden="true"><path d="M14 2v38M3 29l11 11 11-11"/></svg><span>/sent</span></p>
+      <p class="note">Three ways of asking, one command. Example prompts.</p>
+    </div>
+  </section>
+
+  <section class="band" id="try"><div class="wrap">
+    <div class="intro"><h2>See your repeats first. Nothing to install.</h2>
+    <p>On macOS or Linux with Python 3.9+, run this in a project folder where you have used Claude Code, Codex or Cursor.</p></div>
+    <div class="cmd"><pre tabindex="0"><code>curl -fsSL https://raw.githubusercontent.com/kishormorol/cli-faq-shortcuts/main/scripts/extract_asks.py |
+  python3 - . --top 10</code></pre><button type="button" aria-label="Copy the trial command" hidden>Copy</button></div>
+    <p class="small">You get up to ten requests you typed more than once: how many times, when you last typed it, and the request. Example output:</p>
+    <pre class="term" tabindex="0" role="region" aria-label="Example output"><b> 23</b>  <s>2026-12-19</s>  did the newsletter go out to everyone?
+<b> 11</b>  <s>2026-12-18</s>  how many people signed up this week, not counting test accounts?
+<b>  6</b>  <s>2026-12-02</s>  any update on the billing migration? what's blocked?</pre>
+    <p class="small">The script reads local files, makes no network calls and saves nothing. <a href="https://github.com/kishormorol/cli-faq-shortcuts/blob/main/scripts/extract_asks.py">Read it first</a>, it is one file.</p>
+  </div></section>
+
+  <section class="wrap repeats">
+    <div class="intro"><h2>You repeat yourself more than you notice.</h2>
+    <p>Counts from one real project. The same request comes out in different words, so matching the text finds only part of it. Each dot is one time the request was typed.</p></div>
+    <div>
+      <div class="count"><div><p class="num">14</p><p class="what">Same wording</p><p>The most repeated exact request.</p></div><div class="dots" role="img" aria-label="14 dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="count many"><div><p class="num">230</p><p class="what">Same meaning</p><p>The top request, grouped by intent.</p></div><div class="dots" role="img" aria-label="230 dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    </div>
+  </section>
+
+  <section class="wrap after">
+    <h2>What you type afterwards</h2>
+    <ul class="pairs"><li><span>“how many people signed up this week, not counting test accounts?”</span><code>/signups</code></li><li><span>“did the newsletter actually go out? did it reach everyone?”</span><code>/sent</code></li><li><span>“any update on the billing migration? what’s blocked?”</span><code>/project billing</code></li><li><span>“add this CSV of new customers, skip the ones we already have”</span><code>/import new.csv</code></li></ul>
+    <p class="narrow">Anything that writes or sends does a dry run first and waits for your yes.</p>
+  </section>
+
+  <section class="band"><div class="wrap how">
+    <h2>How it works</h2>
+    <ol class="steps"><li><p class="who">on your machine</p><h3>Collect</h3><p>A local script lists every prompt you typed in this project and hides the secrets it recognises.</p></li><li><p class="who">your agent</p><h3>Group</h3><p>Your coding agent groups them by meaning and counts each group.</p></li><li class="you"><p class="who">you</p><h3>Choose</h3><p>You see the counts and pick which ones become shortcuts.</p></li><li><p class="who">your project</p><h3>Write</h3><p>Each pick becomes a small SKILL.md that uses the scripts your project already has.</p></li></ol>
+  </div></section>
+
+  <section class="dark"><div class="wrap two">
+    <div class="stack"><h2>Pasted secrets are hidden before your agent reads the list</h2>
+    <p>API keys, tokens, webhooks and labelled passwords become [REDACTED].</p>
+    <p>It matches patterns, so treat it as a safety net. It misses secrets written as prose, private key blocks and some bare keys. Your agent may send the list to its model provider. <a href="https://github.com/kishormorol/cli-faq-shortcuts#privacy">What it covers and misses</a></p></div>
+    <dl><div><dt>You typed</dt><dd>connect with DB_PASSWORD=example-only-pass and run the migration</dd></div>
+    <div><dt>Your agent reads</dt><dd>connect with DB_PASSWORD=<mark>[REDACTED]</mark> and run the migration</dd></div></dl>
+  </div></section>
+
+  <section class="wrap install" id="install">
+    <div class="intro"><h2>Install the full skill</h2><p>For Claude Code, Codex and Cursor on macOS or Linux. Needs git and Python 3.9+.</p></div>
+    <div class="cmd"><pre tabindex="0"><code>git clone https://github.com/kishormorol/cli-faq-shortcuts ~/.agents/skills/faq-shortcuts
+mkdir -p ~/.claude/skills &amp;&amp; ln -sfn ~/.agents/skills/faq-shortcuts ~/.claude/skills/faq-shortcuts</code></pre><button type="button" aria-label="Copy the install commands" hidden>Copy</button></div>
+    <p class="narrow ink">Then open your project in a new session and ask <strong>“what do I keep asking in this project?”</strong></p>
+    <p class="mid"><a href="https://github.com/kishormorol/cli-faq-shortcuts#windows">Install on Windows</a> or <a href="https://github.com/kishormorol/cli-faq-shortcuts#as-a-claude-code-plugin">as a Claude Code plugin</a>.</p>
+  </section>
+</main>
+<footer><div class="wrap">
+  <span class="tap">Free and open source, Apache-2.0</span>
+  <nav aria-label="Project links"><a class="tap" href="https://github.com/kishormorol/cli-faq-shortcuts/releases">Releases</a><a class="tap" href="https://github.com/kishormorol/cli-faq-shortcuts/issues">Report a bug</a><a class="tap" href="https://awesome-llm.su/en/projects/kishormorol/cli-faq-shortcuts">Awesome LLM Projects</a></nav>
+</div></footer>
+<p class="sr" role="status" id="status"></p>
+<script src="copy.js"></script>
+</body>
+</html>
