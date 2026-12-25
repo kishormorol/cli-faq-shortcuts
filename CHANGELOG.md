@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.4.0
+
+### Added
+
+- `--top N` prints the N most repeated asks, most frequent first, as
+  `count<TAB>last_date<TAB>example prompt` (or JSONL with `count`, `last_date` and
+  `prompt`). Only asks typed two or more times appear. Similar wording is grouped
+  locally, with no agent and no network; grouping by intent is still the skill's job.
+  With `--top`, `--min-words` defaults to 3. It works with `--source`, `--since`,
+  `--max-len` and `--no-redact`.
+
+### Changed
+
+- The README opens with a one-command trial (`curl … | python3 - . --top 10`) that needs
+  no install, and moves long reference material into collapsible blocks.
+  `--top` replaces the `awk` one-liner for counting exact repeats.
+- The README links to the releases page and changelog instead of one release's notes.
+
+### Fixed
+
+- Redaction now covers secrets it used to miss: names such as `DB_PASSWORD=`,
+  `ANTHROPIC_API_KEY=` and `aws_secret_access_key=`, JSON such as `"api_key": "..."`,
+  `Authorization` headers, SendGrid and Mailgun keys, and long hex keys named in the text.
+  The README lists what it still misses.
+- A Cursor database that can't be read is reported as an error, not as no history.
+- Errors name `extract_asks.py` when the script is piped into Python.
+
 ## v1.3.2
 
 ### Changed

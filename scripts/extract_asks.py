@@ -33,16 +33,27 @@ Secrets pasted into a prompt (keys, tokens, passwords, credentials in URLs) are 
 with [REDACTED] before printing, because the list is handed to a model. --no-redact keeps
 them.
 
+--top N prints, instead of the prompts, the N asks typed most often (twice or more), most
+frequent first, as "count<TAB>last_date<TAB>example prompt" (or jsonl with count, last_date
+and prompt). Prompts are grouped only when their wording is the same once case, punctuation,
+spacing and a few filler words (please, the, a, can you, ...) are ignored, so "deploy to
+staging" and "deploy to production" stay apart. The faq-shortcuts skill groups by intent;
+this is the quick look that needs no agent. With --top, --min-words defaults to 3.
+
 Usage:
   extract_asks.py [project_dir] [--source all|claude|codex|cursor] [--since YYYY-MM-DD]
-                  [--max-len 400] [--min-words 1] [--format tsv|jsonl] [--no-redact]
+                  [--max-len 400] [--min-words N] [--format tsv|jsonl] [--no-redact]
+                  [--top N]
 """
 import argparse
+import errno
 import json
 import os
 import re
 import sqlite3
 import sys
+import unicodedata
+from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -122,16 +133,45 @@ SECRETS = [
         r"\b[MNO][A-Za-z0-9_-]{23,27}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,}",  # Discord bot
         r"\bsb_(?:secret|publishable)_[A-Za-z0-9_-]{20,}",  # Supabase
         r"\bKGAT_[A-Za-z0-9]{20,}",  # Kaggle
+        r"\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}",  # SendGrid
+        r"\bkey-[0-9a-f]{32}\b",  # Mailgun
         # Any other bare token: 30+ characters mixing upper, lower and digits, standing alone
         # (a path, file name or URL has / . or \ in it and is left alone).
         r"(?<![^\s'\"=:])(?=[A-Za-z0-9_-]*[0-9])(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])"
         r"[A-Za-z0-9_-]{30,}(?![^\s'\",;])",
     )
 ]
-# A labelled value keeps its label: "password=hunter2" becomes "password=[REDACTED]".
-LABELLED_SECRET = re.compile(
-    r"(?i)\b((?:password|passwd|pwd|secret|token|api[_-]?key)\s*[=:]\s*)[^\s,;\[]+"
+# A labelled value keeps its label: "password=hunter2" becomes "password=[REDACTED]". The
+# label may be a longer name ending in the keyword (DB_PASSWORD, PGPASSWORD,
+# ANTHROPIC_API_KEY, aws_secret_access_key, auth_token) and may be quoted as in JSON; a quoted
+# value may hold spaces. max_tokens, tokenizer or "token count: 500" are not labels.
+SECRET_WORD = (
+    r"(?:password|passwd|passphrase|pwd|secret|token|api[_-]?key|access[_-]?key"
+    r"|private[_-]?key|credentials?)(?:[_-]?(?:access[_-]?)?key)?"
 )
+NOT_YET = r"(?!\[REDACTED\])"
+LABELLED = [
+    re.compile(
+        r"(?i)((?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]*?" + SECRET_WORD + r"[\"']?\s*[=:]\s*)"
+        r"(?:([\"'])" + NOT_YET + r"(?:(?!\2)[^\r\n]){1,200}\2"
+        r"|(?![\"']?\[REDACTED\])[^\s,;\[]+)"
+    ),
+    # Authorization: Basic <base64> (and Token, Digest; Bearer is caught above), or a long
+    # bare value. "authorization: required" is prose and stays.
+    re.compile(
+        r"(?i)(\bauthorization[\"']?\s*[=:]\s*[\"']?"
+        r"(?:(?:basic|bearer|token|digest)\s+(?=[A-Za-z0-9+/=._~-]{4})|(?=[A-Za-z0-9+/=._~-]{20})))"
+        + NOT_YET + r"[A-Za-z0-9+/=._~-]+"
+    ),
+    # A lowercase hex key named in prose: "mailgun key 3f2a...". A bare 40-character git SHA
+    # has no such word before it and stays.
+    re.compile(r"(?i)(\b(?:key|token|secret|password)\s+(?:is\s+)?)[0-9a-f]{32,}\b"),
+]
+
+
+def _keep_label(match):
+    quote = match.group(2) if match.re.groups >= 2 else None
+    return match.group(1) + (f"{quote}[REDACTED]{quote}" if quote else "[REDACTED]")
 
 
 def redact(text):
@@ -140,8 +180,10 @@ def redact(text):
     for pattern in SECRETS:
         text, n = pattern.subn("[REDACTED]", text)
         count += n
-    text, n = LABELLED_SECRET.subn(r"\1[REDACTED]", text)
-    return text, count + n
+    for pattern in LABELLED:
+        text, n = pattern.subn(_keep_label, text)
+        count += n
+    return text, count
 
 
 def read_jsonl(path):
@@ -155,7 +197,9 @@ def read_jsonl(path):
                 yield value
 
 
-def claude_asks(project_dir):
+def claude_asks(project_dir, distinct=False):
+    """With distinct, a turn whose uuid was already read is skipped: a resumed session can
+    carry turns copied from an earlier transcript, which would otherwise count twice."""
     home = Path.home() / ".claude"
     folders = [home / "projects" / slug(p) for p in spellings(project_dir)]
     found = [d for d in folders if d.is_dir()]
@@ -163,12 +207,17 @@ def claude_asks(project_dir):
     history = home / "history.jsonl"
     if not found and not history.is_file():
         return None, sessions
-    asks, seen = [], set()
+    asks, seen, uuids = [], set(), set()
     for f in (f for d in found for f in d.glob("*.jsonl")):
         seen.add(f.stem)
         for turn in read_jsonl(f):
             if turn.get("type") != "user" or turn.get("isMeta") or turn.get("isSidechain"):
                 continue
+            uuid = as_text(turn.get("uuid"))
+            if distinct and uuid:
+                if uuid in uuids:
+                    continue
+                uuids.add(uuid)
             seen.add(as_text(turn.get("sessionId")))
             text = prompt_text(as_dict(turn.get("message")).get("content")).strip()
             asks.append((cursor_day(turn.get("timestamp")), text))
@@ -274,6 +323,12 @@ def cursor_project(data):
     return [r["repoPath"] for r in repos if isinstance(r, dict) and as_text(r.get("repoPath"))]
 
 
+def unreadable_db(db, exc):
+    """A Cursor database that exists but cannot be read (locked, no permission, not SQLite),
+    as the OSError main() reports as "could not read" rather than "nothing for this folder"."""
+    return OSError(errno.EIO, f"{exc}: {db}")
+
+
 def cursor_asks(project_dir):
     db = cursor_db_path()
     if not db.is_file():
@@ -282,8 +337,8 @@ def cursor_asks(project_dir):
     try:
         # Read-only, so a running Cursor holding the database is no obstacle.
         conn = sqlite3.connect(f"{db.as_uri()}?mode=ro", uri=True)
-    except sqlite3.Error:
-        return None, db
+    except sqlite3.Error as exc:
+        raise unreadable_db(db, exc) from exc
     try:
         started = {}
         for key, value in conn.execute(
@@ -310,8 +365,10 @@ def cursor_asks(project_dir):
                     continue
                 text = as_text(bubble.get("text")).strip()
                 asks.append((cursor_day(bubble.get("createdAt")) or day, text))
-    except sqlite3.Error:
-        return None, db
+    except sqlite3.Error as exc:
+        if "no such table" in str(exc):  # a valid database Cursor has kept no chats in
+            return None, db
+        raise unreadable_db(db, exc) from exc
     finally:
         conn.close()
     return asks, db
@@ -329,6 +386,71 @@ FEW_PROMPTS_HINT = (
     "Only {count} {noun} so far, which is too few to show what you repeat. Shortcuts come "
     "from asks typed 5+ times; check the folder, drop --since or --min-words, or come back later."
 )
+
+
+# Words that change how an ask is phrased, not what it asks. Negations, numbers, names and
+# verbs are never in this list, so "enable X" / "disable X" or "fix a.py" / "fix b.py" stay
+# apart.
+FILLER = frozenset(
+    "please pls plz kindly the a an can could would you just ok okay hey hi".split()
+)
+
+
+def _words(token):
+    """A token's words: letters, combining marks and digits of any script kept, format
+    characters (the zero-width joiner) removed, anything else a separator."""
+    chars = []
+    for ch in token:
+        kind = unicodedata.category(ch)
+        if kind[0] in "LMN":
+            chars.append(ch)
+        elif kind != "Cf":
+            chars.append(" ")
+    return "".join(chars).split()
+
+
+def group_key(text):
+    """The words of a prompt with case, punctuation, spacing and filler ignored, in order.
+
+    unicodedata is used rather than \\w, which drops the vowel signs of Bengali, Hindi and
+    other Indic scripts. Punctuation separates words, so "a.py" and "apy" differ. A filler word
+    is dropped only when it stands alone: "a" in "fix a.py" and "can" in "can't" are kept."""
+    words, kept = [], []
+    for token in unicodedata.normalize("NFKC", text).casefold().split():
+        parts = _words(token)
+        words.extend(parts)
+        if len(parts) == 1 and parts[0] in FILLER:
+            continue
+        kept.extend(parts)
+    # A prompt of only symbols or emoji has no words; it matches only itself.
+    return tuple(kept or words) or (" ".join(text.split()),)
+
+
+def top_asks(rows):
+    """Groups of prompts typed twice or more: (count, last_date, example), most frequent first.
+
+    The example is the wording typed most often in the group, the latest on a tie. Groups tie
+    on count by most recent use, then alphabetically, so the order is the same on every run."""
+    groups = {}
+    for day, _, text in rows:
+        groups.setdefault(group_key(text), []).append((day, text))
+    result = []
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        wordings = Counter(text for _, text in members)
+        latest = {}
+        for day, text in members:
+            latest[text] = max(latest.get(text, ""), day)
+        example = min(wordings, key=lambda t: (-wordings[t], _desc(latest[t]), t))
+        result.append((len(members), max(day for day, _ in members), example))
+    result.sort(key=lambda g: (-g[0], _desc(g[1]), g[2]))
+    return result
+
+
+def _desc(day):
+    """A sort key that puts later YYYY-MM-DD dates first (and an unknown date last)."""
+    return tuple(-ord(c) for c in day) + (0,)
 
 
 def since_date(value):
@@ -351,17 +473,29 @@ def positive_int(value):
     raise argparse.ArgumentTypeError("expected a positive integer")
 
 
+TOP_MIN_WORDS = 3
+TOP_NOTE = (
+    "--top groups only near-identical wording (case, punctuation, spacing and filler words "
+    "ignored); the faq-shortcuts skill groups by intent, so it also finds asks phrased differently."
+)
+
+
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    # Run as "python3 - ..." from stdin, argv[0] is "-": name the script in usage instead.
+    prog = "extract_asks.py" if sys.argv[0] in ("-", "", "-c") else None
+    ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n", 1)[0])
     ap.add_argument("project_dir", nargs="?", default=os.getcwd(), help="project folder (default: current directory)")
     ap.add_argument("--source", choices=["all", *SOURCES], default="all", help="history source (default: all)")
     ap.add_argument("--since", type=since_date, help="include prompts on or after YYYY-MM-DD (UTC)")
     ap.add_argument("--max-len", type=positive_int, default=400, help="maximum prompt length in characters (default: 400)")
-    ap.add_argument("--min-words", type=positive_int, default=1, help="skip prompts with fewer words (default: 1)")
+    ap.add_argument("--min-words", type=positive_int, help=f"skip prompts with fewer words (default: 1, or {TOP_MIN_WORDS} with --top)")
     ap.add_argument("--no-redact", action="store_true", help="print pasted secrets as typed instead of [REDACTED]")
     ap.add_argument("--format", choices=["tsv", "jsonl"], default="tsv", help="output format (default: tsv)")
+    ap.add_argument("--top", type=positive_int, metavar="N", help="print the N asks typed most often (2+ times), most frequent first, as count, last date and an example")
     args = ap.parse_args()
     args.since = args.since or ""
+    if args.min_words is None:
+        args.min_words = TOP_MIN_WORDS if args.top else 1
     args.project_dir = os.path.abspath(os.path.expanduser(args.project_dir))
     if not Path(args.project_dir).is_dir():
         ap.error("project_dir must be an existing directory")
@@ -374,7 +508,10 @@ def main():
     rows, missing, redacted = [], [], 0
     for name in names:
         try:
-            asks, where = SOURCES[name](args.project_dir)
+            if args.top and name == "claude":
+                asks, where = SOURCES[name](args.project_dir, distinct=True)
+            else:
+                asks, where = SOURCES[name](args.project_dir)
         except OSError as exc:
             missing.append(f"{name}: could not read session history ({exc.strerror or type(exc).__name__})")
             continue
@@ -410,12 +547,34 @@ def main():
     if len(rows) < FEW_PROMPTS:
         print(FEW_PROMPTS_HINT.format(count=len(rows), noun="prompt" if len(rows) == 1 else "prompts"), file=sys.stderr)
 
+    if args.top:
+        print_top(rows, args)
+        return
     rows.sort()
     for day, name, text in rows:
         if args.format == "jsonl":
             print(json.dumps({"date": day, "source": name, "prompt": text}, ensure_ascii=False))
         else:
             print(f"{day}\t{name}\t{text}")
+
+
+def print_top(rows, args):
+    groups = top_asks(rows)
+    print(TOP_NOTE, file=sys.stderr)
+    if not groups:
+        print(
+            f"No ask was typed twice among {len(rows)} prompts (of {args.min_words}+ words). "
+            "Come back after more sessions, or try --min-words 1 or a longer --max-len.",
+            file=sys.stderr,
+        )
+        return
+    shown = groups[: args.top]
+    print(f"{len(groups)} asks typed 2+ times; showing the top {len(shown)}", file=sys.stderr)
+    for count, day, text in shown:
+        if args.format == "jsonl":
+            print(json.dumps({"count": count, "last_date": day, "prompt": text}, ensure_ascii=False))
+        else:
+            print(f"{count}\t{day}\t{text}")
 
 
 if __name__ == "__main__":

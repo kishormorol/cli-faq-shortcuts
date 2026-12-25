@@ -268,7 +268,33 @@ class ExtractAsks(unittest.TestCase):
             "post to /api/webhooks/123/" + token:
                 "post to /api/webhooks/[REDACTED]",
             "the token is " + token: "the token is [REDACTED]",
+            # Longer names ending in a secret word, JSON and shell forms. All values are fake.
+            "DB_PASSWORD=hunter2fake": "DB_PASSWORD=[REDACTED]",
+            "PGPASSWORD=hunter2fake psql": "PGPASSWORD=[REDACTED] psql",
+            "export ANTHROPIC_API_KEY=notprefixedFAKE1": "export ANTHROPIC_API_KEY=[REDACTED]",
+            '{"api_key": "abcfake123zzz"}': '{"api_key": "[REDACTED]"}',
+            "{'password': 'fake pass phrase'} fails": "{'password': '[REDACTED]'} fails",
+            # Quotes, "&" and braces inside a value must not leave part of it behind.
+            "password=\"hunt'er2fake\" quoted": 'password="[REDACTED]" quoted',
+            "password=ab&cd{ef}fake amp": "password=[REDACTED] amp",
+            'password="unclosedfake open': "password=[REDACTED] open",
+            "aws_secret_access_key=wJalrFAKE/K7MDENGFAKE/bPxRfiFAKE":
+                "aws_secret_access_key=[REDACTED]",
+            "auth_token=" + "0f1e" * 8 + " now": "auth_token=[REDACTED] now",
+            "send with SG." + "fake" * 5 + "." + "FAKE" * 6: "send with [REDACTED]",
+            "mailgun key " + "3f2a" * 8: "mailgun key [REDACTED]",
+            "mailgun key-" + "3f2a" * 8: "mailgun [REDACTED]",
+            "curl -H 'Authorization: Basic ZmFrZTpmYWtlZmFrZQ==' x":
+                "curl -H 'Authorization: Basic [REDACTED]' x",
             # Not secrets: a document id in a URL, a file name, ordinary words.
+            "the password reset page": "the password reset page",
+            "token count: 500 and max_tokens: 4096": "token count: 500 and max_tokens: 4096",
+            "tokenizer: bpe": "tokenizer: bpe",
+            "authorization: required here": "authorization: required here",
+            "revert " + "a94a8fe5cc" * 4: "revert " + "a94a8fe5cc" * 4,
+            "row 123e4567-e89b-12d3-a456-426614174000": "row 123e4567-e89b-12d3-a456-426614174000",
+            "open /Users/me/Proj2024/src/App.tsx": "open /Users/me/Proj2024/src/App.tsx",
+            "see https://example.com/a?b=c": "see https://example.com/a?b=c",
             "read /document/d/" + token + "/edit":
                 "read /document/d/" + token + "/edit",
             "open AMS598_03b-BagsOfLittleBootstrapNotes.pdf":
@@ -285,7 +311,8 @@ class ExtractAsks(unittest.TestCase):
     def test_invalid_arguments(self):
         for args in [("--since", "yesterday"), ("--since", "2026-02-30"),
                      ("--since", "20260901"), ("--max-len", "0"), ("--max-len", "-1"),
-                     ("--max-len", "many"), ("--format", "xml"), ("--min-words", "0")]:
+                     ("--max-len", "many"), ("--format", "xml"), ("--min-words", "0"),
+                     ("--top", "0"), ("--top", "-3"), ("--top", "many")]:
             with self.subTest(args=args):
                 out = subprocess.run([sys.executable, str(SCRIPT), self.project, *args],
                                      env=self.env, capture_output=True)
@@ -332,6 +359,25 @@ class ExtractAsks(unittest.TestCase):
         self.assertEqual(stdout.getvalue(), f"2026-09-01\tcodex\t{ASK}\n")
         self.assertIn("claude: could not read session history", stderr.getvalue())
 
+    def test_unreadable_cursor_database(self):
+        """A Cursor store that is not SQLite is a read failure, not an empty history, and
+        does not stop another source."""
+        self.cursor_db([])
+        db = next(self.home.rglob("state.vscdb"))
+        db.write_bytes(b"not a database")
+        self.history(("from claude history", "2026-09-01"))
+        out = subprocess.run([sys.executable, str(SCRIPT), self.project],
+                             env=self.env, capture_output=True)
+        self.assertEqual(out.returncode, 0)
+        self.assertEqual(out.stdout.decode("utf-8").split("\t")[-1].strip(), "from claude history")
+        self.assertIn(b"cursor: could not read session history", out.stderr)
+        self.assertNotIn(b"cursor: checked, nothing", out.stderr)
+        out = subprocess.run([sys.executable, str(SCRIPT), self.project, "--source", "cursor"],
+                             env=self.env, capture_output=True)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn(b"cursor: could not read session history", out.stderr)
+        self.assertNotIn(b"Traceback", out.stderr)
+
     def test_symlinked_project(self):
         """Tools record the resolved folder; a symlink to it must still find the history."""
         real = os.path.realpath(self.project)
@@ -377,6 +423,166 @@ class ExtractAsks(unittest.TestCase):
             ["from history", "from transcript"],
         )
         self.assertEqual(self.run_script("--source", "codex"), [["2026-09-02", "codex", "from codex"]])
+
+    # --top: the asks typed most often, grouped by near-identical wording.
+
+    def history(self, *prompts):
+        """history.jsonl with each (text, YYYY-MM-DD) typed once in its own old session."""
+        write_jsonl(self.home / ".claude" / "history.jsonl", [
+            {"project": self.project, "display": text, "sessionId": f"h{i}", "timestamp": day}
+            for i, (text, day) in enumerate(prompts)
+        ])
+
+    def run_top(self, *args, stdin=None):
+        cmd = [sys.executable, str(SCRIPT), self.project, "--top", *args]
+        if stdin is not None:
+            cmd[1] = "-"
+        out = subprocess.run(cmd, env=self.env, capture_output=True, stdin=stdin)
+        self.assertEqual(out.returncode, 0, out.stderr.decode("utf-8", "replace"))
+        rows = [row.split("\t") for row in out.stdout.decode("utf-8").splitlines()]
+        return rows, out.stderr.decode("utf-8")
+
+    BENGALI = "কমিট করো এবং পুশ করো"
+
+    def test_top_groups_wording_and_orders_by_count(self):
+        self.history(
+            ("Run the tests please", "2026-09-01"),
+            ("run the tests", "2026-09-02"),
+            ("run the tests", "2026-09-03"),
+            ("Can you run the tests?", "2026-09-04"),
+            ("deploy to staging now", "2026-09-01"),
+            ("deploy to staging now", "2026-09-02"),
+            ("Deploy to staging now.", "2026-09-05"),
+            ("deploy to production now", "2026-09-06"),
+            ("deploy to production now", "2026-09-06"),
+            ("deploy to production now", "2026-09-06"),
+            ("enable dark mode", "2026-09-03"),
+            ("enable dark mode", "2026-09-03"),
+            ("disable dark mode", "2026-09-03"),
+            ("disable dark mode", "2026-09-03"),
+            (self.BENGALI, "2026-09-01"),
+            (self.BENGALI + "।", "2026-09-02"),
+            ("ok", "2026-09-01"), ("ok", "2026-09-01"), ("ok", "2026-09-01"),
+            ("typed only once here", "2026-09-01"),
+        )
+        rows, err = self.run_top("10", "--source", "claude")
+        self.assertEqual(rows, [
+            ["4", "2026-09-04", "run the tests"],
+            # Same count: the one used more recently first.
+            ["3", "2026-09-06", "deploy to production now"],
+            ["3", "2026-09-05", "deploy to staging now"],
+            # Same count and date: alphabetical. Opposites stay apart.
+            ["2", "2026-09-03", "disable dark mode"],
+            ["2", "2026-09-03", "enable dark mode"],
+            ["2", "2026-09-02", self.BENGALI + "।"],
+        ])
+        self.assertIn("groups by intent", err)
+        self.assertIn("6 asks typed 2+ times", err)
+        self.assertEqual(self.run_top("2", "--source", "claude")[0], rows[:2])
+
+    def test_top_keeps_different_targets_apart(self):
+        pairs = [
+            ("fix the bug in a.py", "fix the bug in b.py"),
+            ("bump the version to 1.2", "bump the version to 12"),
+            ("do not push to main", "push to main please"),
+            ("can't reach the server", "reach the server"),
+            ("show issue 41 again", "show issue 42 again"),
+            ("পুশ করো এখনই", "পুল করো এখনই"),
+            ("কি হয়েছে এখানে", "কী হয়েছে এখানে"),
+        ]
+        self.history(*[(text, "2026-09-01") for pair in pairs for text in pair])
+        rows, err = self.run_top("10")
+        self.assertEqual(rows, [])
+        self.assertIn("No ask was typed twice", err)
+
+    def test_top_min_words_default_and_override(self):
+        self.history(*[("ok", "2026-09-01")] * 5, *[("commit and push", "2026-09-02")] * 2)
+        self.assertEqual(self.run_top("5")[0], [["2", "2026-09-02", "commit and push"]])
+        self.assertEqual(self.run_top("5", "--min-words", "1")[0],
+                         [["5", "2026-09-01", "ok"], ["2", "2026-09-02", "commit and push"]])
+        # Without --top the default stays 1 and every prompt is listed as before.
+        self.assertEqual(len(self.run_script()), 7)
+        self.assertEqual(self.run_script()[0], ["2026-09-01", "claude", "ok"])
+
+    def test_top_since_and_max_len(self):
+        self.history(("check the build status", "2026-08-01"),
+                     ("check the build status", "2026-09-01"),
+                     ("check the build status", "2026-09-02"),
+                     ("x " * 300, "2026-09-02"), ("x " * 300, "2026-09-03"))
+        self.assertEqual(self.run_top("5", "--since", "2026-09-01")[0],
+                         [["2", "2026-09-02", "check the build status"]])
+        self.assertEqual(self.run_top("5", "--max-len", "1000")[0][0][0], "3")
+
+    def test_top_jsonl(self):
+        self.history((ASK, "2026-09-01"), (ASK + "!", "2026-09-02"), (ASK, "2026-09-03"))
+        rows, _ = self.run_top("3", "--format", "jsonl")
+        self.assertEqual([json.loads(row[0]) for row in rows],
+                         [{"count": 3, "last_date": "2026-09-03", "prompt": ASK}])
+
+    def test_top_redacts_before_grouping(self):
+        first, second = "A1b2C3d4" * 5, "Z9y8X7w6" * 5
+        self.history(("deploy it with sk-ant-" + first, "2026-09-01"),
+                     ("deploy it with sk-ant-" + second, "2026-09-02"))
+        rows, err = self.run_top("5")
+        self.assertEqual(rows, [["2", "2026-09-02", "deploy it with [REDACTED]"]])
+        self.assertIn("2 secrets replaced", err)
+        self.assertEqual(self.run_top("5", "--no-redact")[0], [])
+
+    def test_top_counts_each_typed_prompt_once(self):
+        """A resumed session copies earlier turns (same uuid) into a new transcript, and
+        history.jsonl logs every prompt of a session whose transcript survives."""
+        folder = self.home / ".claude" / "projects" / slug(self.project)
+        typed = {"type": "user", "sessionId": "s1", "uuid": "u1",
+                 "timestamp": "2026-09-01T10:00:00Z", "message": {"content": "review the open PRs"}}
+        write_jsonl(folder / "s1.jsonl", [typed])
+        write_jsonl(folder / "s2.jsonl", [
+            dict(typed, sessionId="s2"),
+            {"type": "user", "sessionId": "s2", "uuid": "u2",
+             "timestamp": "2026-09-02T10:00:00Z", "message": {"content": "review the open PRs"}},
+        ])
+        write_jsonl(self.home / ".claude" / "history.jsonl", [
+            {"project": self.project, "display": "review the open PRs", "sessionId": "s1",
+             "timestamp": "2026-09-01"},
+        ])
+        self.assertEqual(self.run_top("5")[0], [["2", "2026-09-02", "review the open PRs"]])
+
+    def test_top_counts_across_sources(self):
+        self.history(("summarise the latest logs", "2026-09-01"))
+        write_jsonl(self.home / ".codex" / "sessions" / "2026" / "09" / "02" / "r.jsonl", [
+            {"type": "session_meta", "payload": {"cwd": self.project, "source": "cli"}},
+            {"type": "response_item", "timestamp": "2026-09-02T09:00:00Z", "payload": {
+                "role": "user", "content": [{"type": "input_text",
+                                             "text": "Summarise the latest logs."}]}},
+        ])
+        self.assertEqual(self.run_top("5")[0], [["2", "2026-09-02", "Summarise the latest logs."]])
+
+    def test_top_from_stdin(self):
+        """The README's no-install trial: python3 - . --top 10 < scripts/extract_asks.py"""
+        self.history(*[("open the dashboard page", "2026-09-01")] * 2)
+        with open(SCRIPT, "rb") as script:
+            rows, err = self.run_top("10", stdin=script)
+        self.assertEqual(rows, [["2", "2026-09-01", "open the dashboard page"]])
+        with open(SCRIPT, "rb") as script:
+            out = subprocess.run([sys.executable, "-", "--help"], env=self.env,
+                                 capture_output=True, stdin=script)
+        self.assertEqual(out.returncode, 0)
+        self.assertIn(b"usage: extract_asks.py", out.stdout)
+        self.assertIn(b"--top N", out.stdout)
+        with open(SCRIPT, "rb") as script:
+            out = subprocess.run([sys.executable, "-", "--top", "0"], env=self.env,
+                                 capture_output=True, stdin=script)
+        self.assertEqual(out.returncode, 2)
+        self.assertIn(b"extract_asks.py: error:", out.stderr)
+
+    def test_top_group_key(self):
+        key = extract_asks.group_key
+        self.assertEqual(key("Please, can you run the TESTS?"), key("run tests"))
+        self.assertNotEqual(key("fix a.py"), key("fix py"))
+        # Bengali vowel signs (combining marks) are part of the word, and a zero-width
+        # joiner does not split it.
+        self.assertEqual(key("কী"), ("কী",))
+        self.assertEqual(key("র\u200d্যাব"), key("র্যাব"))
+        self.assertNotEqual(key("🚀 🚀 🚀"), key("✅ ✅ ✅"))
 
     @unittest.skipUnless(WINDOWS, "Windows path layout")
     def test_windows_slug(self):

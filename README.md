@@ -5,6 +5,7 @@
 [![Tests](https://github.com/kishormorol/cli-faq-shortcuts/actions/workflows/test.yml/badge.svg)](https://github.com/kishormorol/cli-faq-shortcuts/actions/workflows/test.yml)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20·%20Codex%20·%20Cursor-7c3aed?style=flat)](#install)
 [![Stars](https://img.shields.io/github/stars/kishormorol/cli-faq-shortcuts?style=flat)](https://github.com/kishormorol/cli-faq-shortcuts/stargazers)
+[![Awesome LLM Projects](https://awesome-llm.su/badge/kishormorol/cli-faq-shortcuts.svg)](https://awesome-llm.su/en/projects/kishormorol/cli-faq-shortcuts)
 
 **Stop typing the same long request to your coding agent every day.** This
 [Agent Skill](https://agentskills.io) reads your own history, finds the asks you keep
@@ -13,21 +14,48 @@ It works in Claude Code, Codex and Cursor.
 
 - **Built from what you actually typed.** On one real project, a single ask had been
   typed 230 times in different words. You see the counts and pick which become shortcuts.
-- **Secrets stay out.** API keys, tokens, and passwords you pasted into old prompts are
+- **Secrets stay out.** API keys, tokens and passwords you pasted into old prompts are
   replaced with `[REDACTED]` before your agent reads the list.
 - **Nothing to install but the skill.** The extractor is standard-library Python: no
-  packages, API keys, or network calls. Intent grouping happens in your coding agent.
+  packages, API keys or network calls. Intent grouping happens in your coding agent.
 
 ![24-second walkthrough: repeated requests become a proposed /sent shortcut, which the user chooses and then uses to check newsletter delivery. All prompts, counts, and output are synthetic.](https://raw.githubusercontent.com/kishormorol/cli-faq-shortcuts/v1.2.0/docs/media/faq-shortcuts-demo.gif)
 
+The demo shows the workflow with synthetic data; it is not a live agent recording.
 [Watch or download the 24-second video](https://github.com/kishormorol/cli-faq-shortcuts/releases/download/v1.2.0/faq-shortcuts-demo.mp4)
-· [What's new in v1.3.0](https://github.com/kishormorol/cli-faq-shortcuts/releases/tag/v1.3.0)
+· [Release notes](https://github.com/kishormorol/cli-faq-shortcuts/releases)
+· [Changelog](CHANGELOG.md)
 
-The demo illustrates the workflow with synthetic data; it is not a live agent recording.
+## Try it first, nothing to install
 
-## Quick start
+On macOS or Linux, with Python 3.9+, run this from a project folder you have worked in
+with Claude Code, Codex or Cursor:
 
-**1. Install** (macOS / Linux, needs `git` and Python 3.9+; on Windows see [Windows](#windows)):
+```bash
+curl -fsSL https://raw.githubusercontent.com/kishormorol/cli-faq-shortcuts/main/scripts/extract_asks.py | python3 - . --top 10
+```
+
+It prints up to ten asks you typed more than once in that folder, most repeated first, with
+how many times and when you last typed each. The script ([read it first](scripts/extract_asks.py), it is one file)
+only reads the history files already on your machine, replaces pasted secrets with
+`[REDACTED]`, and prints to your terminal. It makes no network calls and saves nothing;
+the only download is `curl` fetching the script itself.
+
+Example output (invented, to show the format):
+
+```text
+23	2026-12-19	did the newsletter go out to everyone?
+11	2026-12-18	how many people signed up this week, not counting test accounts?
+6	2026-12-02	any update on the billing migration? what's blocked?
+```
+
+This quick view only groups requests worded almost the same way. The skill goes further:
+your agent groups asks by intent, however they were worded, and turns the ones you pick
+into shortcuts.
+
+## Install
+
+**1. Install the skill** (macOS / Linux, needs `git` and Python 3.9+; on Windows see [Windows](#windows)):
 
 ```bash
 git clone https://github.com/kishormorol/cli-faq-shortcuts ~/.agents/skills/faq-shortcuts
@@ -43,28 +71,7 @@ ones you want and they become shortcuts in that project.
 
 > The repo is `cli-faq-shortcuts`; the skill it installs is called **`faq-shortcuts`**.
 
-**If it saves you typing, please ⭐ star the repo.** Stars are how other people find it.
-
-## Commands
-
-```bash
-# inside your project, in Claude Code
-/faq-shortcuts                        # find your repeated asks and propose shortcuts
-/faq-shortcuts --since 2026-06-01     # only look at recent history
-/faq-shortcuts --source codex         # only what you asked Codex
-
-# the extractor on its own: no agent, nothing leaves your machine
-E=~/.agents/skills/faq-shortcuts/scripts/extract_asks.py
-python3 "$E" .                       # matching prompts, oldest first
-python3 "$E" . --since 2026-09-01 | wc -l               # how many since September
-python3 "$E" . --format jsonl         # structured records for your own scripts
-python3 "$E" . | awk -F'\t' 'split($3,w," ")>=4 {print tolower($3)}' \
-  | sort | uniq -c | sort -rn | head                     # your most repeated exact requests
-```
-
-The last one counts exact repeats only, and it undercounts. On one real project, the most
-repeated exact request appeared 14 times. Grouped by intent, however it was worded, the top
-ask had been typed **230 times**. That grouping is the agent's job in `/faq-shortcuts`.
+If it saves you typing, a star helps other people find it.
 
 ## What you get
 
@@ -106,8 +113,8 @@ does a dry run first and waits for your yes, so a typo stops at the preview.
 ## How it works
 
 1. **Collect.** `scripts/extract_asks.py` prints every prompt you typed in the project,
-   from Claude Code and Codex history. It skips subagent turns and scripted runs, because
-   you didn't type those.
+   from Claude Code, Codex and Cursor history. It skips subagent turns and scripted runs,
+   because you didn't type those.
 2. **Cluster.** The agent groups prompts by intent, whatever the wording, and counts them.
 3. **Check.** It looks for shortcuts you already have and the tools your project already has.
 4. **Propose.** You get a table of shortcut, the ask it replaces, and how often you asked.
@@ -116,9 +123,32 @@ does a dry run first and waits for your yes, so a typo stops at the preview.
    `.agents/skills/` so all three agents load it, committed so your team gets it too.
 6. **List.** A table in `CLAUDE.md` / `AGENTS.md` maps each shortcut to the sentence it replaces.
 
-## Install
+## Commands
 
-The quick start above is the whole install. It puts the skill where each agent looks:
+```bash
+# inside your project, in Claude Code
+/faq-shortcuts                        # find your repeated asks and propose shortcuts
+/faq-shortcuts --since 2026-06-01     # only look at recent history
+/faq-shortcuts --source codex         # only what you asked Codex
+
+# the extractor on its own: no agent, nothing leaves your machine
+E=~/.agents/skills/faq-shortcuts/scripts/extract_asks.py
+python3 "$E" . --top 10               # your ten most repeated asks, most frequent first
+python3 "$E" .                        # every matching prompt, oldest first
+python3 "$E" . --since 2026-09-01 | wc -l   # how many since September
+python3 "$E" . --format jsonl         # structured records for your own scripts
+```
+
+`--top` only groups wording that is nearly the same, so it undercounts what you really
+repeat. On one real project, the most repeated exact request appeared 14 times. Grouped by
+intent, however it was worded, the top ask had been typed **230 times**. That grouping is
+the agent's job in `/faq-shortcuts`.
+
+## Reference
+
+### Agents and update
+
+The install puts the skill where each agent looks:
 
 | Agent | Reads skills from |
 |---|---|
@@ -140,13 +170,19 @@ If you only use Claude Code, you can install it as a plugin instead, inside Clau
 ```
 
 The command is then `/faq-shortcuts:faq-shortcuts`, or just ask *"what do I keep asking
-in this project?"*. Codex and Cursor don't read Claude Code plugins, so use the quick
-start for those.
+in this project?"*. Codex and Cursor don't read Claude Code plugins, so use the
+[install](#install) above for those.
 
 ### Windows
 
-In PowerShell, with `git` and Python 3.9+ installed. A directory junction links the skill
-into `~/.claude/skills` and, unlike a symlink, needs no admin rights or Developer Mode:
+Installation and extraction work in PowerShell, with `git` and Python 3.9+ installed, and
+are covered by CI. Open the block below for the commands.
+
+<details>
+<summary>Windows install, update and uninstall</summary>
+
+A directory junction links the skill into `~/.claude/skills` and, unlike a symlink, needs
+no admin rights or Developer Mode:
 
 ```powershell
 git clone https://github.com/kishormorol/cli-faq-shortcuts "$env:USERPROFILE\.agents\skills\faq-shortcuts"
@@ -169,7 +205,9 @@ cmd /c rmdir "$env:USERPROFILE\.claude\skills\faq-shortcuts"
 Remove-Item -Recurse -Force "$env:USERPROFILE\.agents\skills\faq-shortcuts"
 ```
 
-## What it reads
+</details>
+
+### What it reads
 
 | Agent | History | Read? |
 |---|---|---|
@@ -186,12 +224,15 @@ python3 ~/.agents/skills/faq-shortcuts/scripts/extract_asks.py ~/my-project | he
 This prints `date<TAB>source<TAB>prompt`. Add `--source claude`, `--source codex`, or `--source cursor`
 to read one tool only, and `--since 2026-01-01` to skip older prompts.
 
-### Extractor reference
+### Extractor options
+
+<details>
+<summary>All options, output formats and exit codes</summary>
 
 ```text
 python scripts/extract_asks.py [project_dir] [--source all|claude|codex|cursor]
                               [--since YYYY-MM-DD] [--max-len N] [--min-words N]
-                              [--format tsv|jsonl] [--no-redact]
+                              [--top N] [--format tsv|jsonl] [--no-redact]
 ```
 
 | Option | Default | Behavior |
@@ -200,17 +241,32 @@ python scripts/extract_asks.py [project_dir] [--source all|claude|codex|cursor]
 | `--source` | `all` | Read one supported tool or all three. |
 | `--since` | No cutoff | Include the given UTC date and later; exclude prompts with unknown dates. |
 | `--max-len` | `400` | Skip prompts longer than this positive character limit, before whitespace cleanup. |
-| `--min-words` | `1` | Skip prompts with fewer words. `3` drops replies like "ok", "yes" and "push"; the skill uses it. |
+| `--min-words` | `1` (`3` with `--top`) | Skip prompts with fewer words. `3` drops replies like "ok", "yes" and "push"; the skill uses it. |
+| `--top` | off | Print the N most repeated asks instead of every prompt. See below. |
 | `--no-redact` | off | Print pasted secrets as typed. By default they become `[REDACTED]`. |
 | `--format` | `tsv` | Emit tab-separated lines or one JSON object per line. |
 
-JSONL records have `date`, `source`, and `prompt` fields. Both formats collapse prompt
-whitespace to single spaces. Dates are `YYYY-MM-DD`, or an empty string when unavailable;
-undated records sort first. Counts and diagnostics go to stderr, keeping stdout usable
-in a pipeline. Exit codes: `0` when a source is available (even if filters match nothing),
-`1` when no source is available, and `2` for invalid arguments.
+Without `--top`, each line is `date<TAB>source<TAB>prompt`, and JSONL records have `date`,
+`source`, and `prompt` fields.
+
+With `--top N`, each line is `count<TAB>last_date<TAB>example prompt`, most frequent
+first, and JSONL records have `count`, `last_date`, and `prompt` fields. Only asks typed
+two or more times appear. Similar wording is grouped locally, with no agent and no
+network; grouping by intent is still the skill's job. `--top` works with `--source`,
+`--since`, `--max-len` and `--no-redact`.
+
+Both formats collapse prompt whitespace to single spaces. Dates are `YYYY-MM-DD`, or an
+empty string when unavailable; undated records sort first. Counts and diagnostics go to
+stderr, keeping stdout usable in a pipeline. Exit codes: `0` when a source is available
+(even if filters match nothing), `1` when no source is available, and `2` for invalid
+arguments.
+
+</details>
 
 ### Limits
+
+<details>
+<summary>What the extractor can and cannot see</summary>
 
 - This is a view of the history still stored on your machine, not a complete activity log.
 - Prompts longer than 400 characters, injected context, and non-interactive runs are
@@ -221,7 +277,12 @@ in a pipeline. Exit codes: `0` when a source is available (even if filters match
   workspace or repository cannot be attributed to a project.
 - Malformed records are skipped. An invalid timestamp becomes an unknown date.
 
-## Troubleshooting
+</details>
+
+### Troubleshooting
+
+<details>
+<summary>Common problems and fixes</summary>
 
 | You see | Do this |
 |---|---|
@@ -231,8 +292,36 @@ in a pipeline. Exit codes: `0` when a source is available (even if filters match
 | Very few prompts found | History is read only for the project folder you actually worked in. Cursor chats opened without a folder aren't tied to any project, so they're skipped. |
 | `fatal: destination path … already exists` | It's already installed. Run the update command instead. |
 | No output after `--since` | Check the date and project folder. No matching prompts is a successful empty result; try without the date filter. |
+| No output from `--top` | Only asks typed two or more times are listed, and `--top` skips prompts under 3 words. Drop `--since` if you used it, or run without `--top` to see every prompt. |
 | `could not read session history` | Check file permissions and try `--source` with another tool. Available sources can still produce results. |
 | Requests you remember are missing | Try `--max-len 2000`; long prompts are filtered by default. |
+
+</details>
+
+## Privacy
+
+The extractor only reads local files and makes no network calls. Before it prints
+anything, it replaces secrets pasted into prompts with `[REDACTED]`: API keys
+(Anthropic, OpenAI, GitHub, Slack, AWS, Google, Hugging Face, Stripe, Resend, Supabase,
+Kaggle, SendGrid, Mailgun), JWTs, `Authorization` headers, labelled values such as
+`DB_PASSWORD=...` or `"api_key": "..."`, passwords in URLs such as
+`postgresql://user:pass@host`, Discord and Slack webhooks, and any other bare token of 30+
+mixed-case letters and digits.
+
+Matching is by pattern, so treat it as a safety net, not a guarantee. It misses secrets
+written as prose ("my password is ..."), private key blocks, `curl -u user:pass`, and bare
+keys with no label or known prefix that are short, all lowercase, or contain `/` or `+`.
+
+Your prompts can still contain names and emails, so the skill writes the list
+to a scratch folder, never into your repo. Your agent then reads that list the same way it reads any file you show it.
+
+That agent may send the prompts to its configured model provider. Review your agent's
+settings before using sensitive history. Do not attach raw history, extractor output,
+or Cursor databases to public issues. Use invented prompts in bug reproductions and
+review generated shortcuts before committing them.
+
+The `curl` trial above runs the same script without the skill: nothing goes to an agent
+or a model, and the output stays in your terminal.
 
 ## Contributing
 
@@ -244,7 +333,7 @@ checks and guidance on creating a safe reproduction. Good first contributions:
 - **A bug report** with your OS, Python version, command, and sanitized error message.
 
 Windows installation and extraction are supported and covered by CI, alongside Linux
-and macOS. See the [changelog](CHANGELOG.md) for unreleased improvements.
+and macOS. See the [changelog](CHANGELOG.md) for what changed in each release.
 
 Everyone whose pull request is merged appears here:
 
@@ -253,21 +342,7 @@ Everyone whose pull request is merged appears here:
 Built and maintained with help from [Claude Code](https://claude.com/claude-code)
 and [OpenAI Codex](https://openai.com/codex/).
 
-## Privacy
-
-The extractor only reads local files and makes no network calls. Before it prints
-anything, it replaces secrets pasted into prompts with `[REDACTED]`: API keys
-(Anthropic, OpenAI, GitHub, Slack, AWS, Google, Hugging Face, Stripe, Resend, Supabase,
-Kaggle), JWTs, bearer tokens, `password=`-style values, passwords in URLs such as
-`postgresql://user:pass@host`, Discord and Slack webhooks, and any other bare token of 30+
-mixed-case letters and digits. Matching is by pattern, so treat it as a safety net, not a
-guarantee. Your prompts can still contain names and emails, so the skill writes the list
-to a scratch folder, never into your repo. Your agent then reads that list the same way it reads any file you show it.
-
-That agent may send the prompts to its configured model provider. Review your agent's
-settings before using sensitive history. Do not attach raw history, extractor output,
-or Cursor databases to public issues. Use invented prompts in bug reproductions and
-review generated shortcuts before committing them.
+Listed on [Awesome LLM Projects](https://awesome-llm.su/en/projects/kishormorol/cli-faq-shortcuts).
 
 ## License
 

@@ -24,7 +24,7 @@ Windows, and checks the Windows junction installation separately.
 - For parser fixes, add the smallest synthetic history record that reproduces the bug
   to `tests/test_extract_asks.py`. Cover unrelated projects and non-user turns when relevant.
 - Use temporary directories and an isolated profile. Tests must never read your real history.
-- Document changed behavior in the README and the Unreleased section of `CHANGELOG.md`.
+- Document changed behavior in the README and add an entry to `CHANGELOG.md`.
 - Describe the problem, resulting behavior, and tests run in your pull request.
 
 ## Reporting bugs
