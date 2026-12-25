@@ -47,3 +47,4 @@ to explain most parser issues.
 | `tests/test_extract_asks.py` | Synthetic history fixtures and CLI regression tests. |
 | `.claude-plugin/` | Claude Code plugin and marketplace metadata. |
 | `.github/workflows/test.yml` | Cross-platform checks. |
+| `gh-pages` branch | The project site and the README's pictures, kept out of installs. |
