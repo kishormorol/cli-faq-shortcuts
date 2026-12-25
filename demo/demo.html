@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>faq-shortcuts demo</title>
+<style>
+@font-face{font-family:Sans;src:url(../fonts/plex-sans.woff2);font-weight:400 700}
+@font-face{font-family:Mono;src:url(../fonts/plex-mono-400.woff2);font-weight:400}
+@font-face{font-family:Mono;src:url(../fonts/plex-mono-600.woff2);font-weight:600}
+*{box-sizing:border-box;margin:0}
+body{width:960px;height:540px;background:#17131f;color:#f1eef8;font-family:Sans;padding:36px 40px;display:flex;flex-direction:column;overflow:hidden}
+h1{font-size:34px;line-height:1.2;letter-spacing:-.02em;font-weight:700}
+h1 b{color:#c4b5fd;margin-right:10px}
+#body{margin-top:26px;padding-top:24px;border-top:1px solid #4a4359;flex:1;font:20px/1.75 Mono;white-space:pre}
+#body .cmd{font-size:15px;line-height:1.7}
+#body b{color:#c4b5fd;font-weight:600}#body i{color:#b3abc4;font-style:normal}
+#note{font-size:15px;color:#b3abc4}
+</style></head><body><h1 id="title"></h1><div id="body"></div><p id="note"></p>
+<script>
+// A picture of the demo at any time t, in seconds. render.cjs steps through it.
+const URL_ = 'https://raw.githubusercontent.com/kishormorol/cli-faq-shortcuts/main/scripts/extract_asks.py';
+const COMMAND = `curl -fsSL \\\n  ${URL_} |\n  python3 - . --top 10`;
+// Printed by the real script for a made-up history of 20 prompts.
+const OUTPUT = [['7', '2026-12-19', 'did the newsletter go out to everyone?'],
+  ['5', '2026-12-18', 'how many people signed up this week?'],
+  ['3', '2026-12-16', 'any update on the billing migration?']];
+const GROUPS = [['/sent', 'did the newsletter go out?', '9'], ['/signups', 'how many signed up this week?', '6'],
+  ['/project billing', 'any update on the migration?', '3']];
+const DURATION = 16;
+const typed = (text, t, start, seconds) => text.slice(0, Math.max(0, Math.floor(text.length * Math.min(1, (t - start) / seconds))));
+const cursor = '<b>▌</b>';
+function render(t) {
+  let title, body, note;
+  if (t < 6) {
+    title = '<b>1</b>See what you keep typing';
+    body = `<span class="cmd"><i>$</i> ${typed(COMMAND, t, 0.2, 1.6)}${t < 2.4 ? cursor : ''}</span>`;
+    if (t >= 2.4) body += '\n\n' + OUTPUT.map(([n, d, q]) => `<b>${n}</b>  <i>${d}</i>  ${q}`).join('\n');
+    note = 'Real output of the script, run on a made-up history.';
+  } else if (t < 11.5) {
+    title = '<b>2</b>Your agent groups them by meaning';
+    body = `<i>&gt;</i> ${typed('/faq-shortcuts', t, 6.2, 0.8)}${t < 7.4 ? cursor : ''}`;
+    if (t >= 7.4) body += '\n\n' + GROUPS.map(([c, q, n], i) => `<i>${i + 1}</i>  <b>${c.padEnd(18)}</b>${q.padEnd(32)}<b>${n.padStart(2)}</b><i> times</i>`).join('\n');
+    if (t >= 9.2) body += `\n\n<i>Which ones? &gt;</i> ${typed('1 and 2', t, 9.4, 0.6)}`;
+    note = 'Illustration of the agent step, same made-up history.';
+  } else {
+    title = '<b>3</b>From now on, type the short one';
+    body = `<i>&gt;</i> <b>${typed('/sent', t, 11.8, 0.5)}</b>${t < 12.8 ? cursor : ''}`;
+    if (t >= 12.8) body += '\n\nNewsletter, 19 December\n<b>1,204</b> sent   <b>1,198</b> delivered   <b>6</b> bounced\n\n<i>Checked the send record. Nothing was sent again.</i>';
+    note = 'Illustration with made-up numbers.';
+  }
+  document.getElementById('title').innerHTML = title;
+  document.getElementById('body').innerHTML = body;
+  document.getElementById('note').textContent = note;
+}
+render(0);
+</script></body></html>
