@@ -48,6 +48,11 @@ running again after more sessions. Never invent asks the history doesn't show. A
 rerun with `--since` set to the last 90 days, or read it in chunks and keep a running tally
 of clusters. Recent asks matter most, because they show what the user still repeats.
 
+For a quick first look, `--top 20` (same flags, minus `--min-words`) prints the most
+repeated wordings as `count<TAB>last_date<TAB>example prompt`. It only merges near-identical
+wording, so its counts are a floor and it misses asks phrased differently each time. Use it
+to orient, never in place of clustering the full list in step 2.
+
 Also read the commit subjects (`git log --format='%ad %s' --date=short`). Commits show which
 *operations* recur, like repeated `send-*`, `sync-*` and `import-*` scripts. Prompts show how
 the user *phrases* them.
