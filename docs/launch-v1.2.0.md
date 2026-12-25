@@ -9,7 +9,8 @@
 All prompts, counts, and results in the demo are invented. It illustrates the agent
 workflow; it is not a live recording or a performance benchmark.
 
-To rebuild, install `Pillow` and `imageio-ffmpeg` in a separate environment, then run
+To rebuild, check out the `v1.2.0` tag, which still has the script, install `Pillow` and
+`imageio-ffmpeg` in a separate environment, then run
 `python scripts/render_demo.py --output-dir <output-folder>`. These are optional media
 build dependencies, not extractor dependencies.
 

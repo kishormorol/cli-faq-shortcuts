@@ -8,6 +8,11 @@
   the README. Both live on the `gh-pages` branch, so installs don't download them.
 - A new README demo that starts with the `--top` trial command.
 
+### Removed
+
+- The old `demo.svg` and `scripts/render_demo.py`. The README uses the new demo, and both
+  files are still in the `v1.2.0` tag.
+
 ## v1.4.0
 
 ### Added
