@@ -346,10 +346,10 @@ class ExtractAsks(unittest.TestCase):
         self.assertIn(b"Only 1 prompt so far", out.stderr)
 
     def test_unreadable_source_does_not_block_another_source(self):
-        def unreadable(_):
+        def unreadable(_, filters):
             raise PermissionError(13, "Permission denied")
 
-        sources = {"claude": unreadable, "codex": lambda _: ([("2026-09-01", ASK)], "synthetic")}
+        sources = {"claude": unreadable, "codex": lambda _, filters: ([("2026-09-01", ASK)], "synthetic")}
         stdout, stderr = io.StringIO(), io.StringIO()
         with patch.object(extract_asks, "SOURCES", sources), \
                 patch.object(sys, "argv", [str(SCRIPT), self.project]), \
