@@ -128,7 +128,7 @@ class ExtractAsks(unittest.TestCase):
         )
         self.assertEqual(self.run_script("--source", "codex"), [["2026-09-02", "codex", ASK]])
 
-    def cursor_db(self, conversations):
+    def cursor_db(self, conversations, ids=None):
         """A fake Cursor state.vscdb: {composer data: [bubbles]}, keyed in insertion order."""
         if sys.platform == "darwin":
             base = self.home / "Library" / "Application Support"
@@ -140,13 +140,14 @@ class ExtractAsks(unittest.TestCase):
         conn = sqlite3.connect(db)
         conn.execute("CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value BLOB)")
         for i, (composer, bubbles) in enumerate(conversations):
+            chat_id = ids[i] if ids else f"c{i}"
             conn.execute(
-                "INSERT INTO cursorDiskKV VALUES (?, ?)", (f"composerData:c{i}", json.dumps(composer))
+                "INSERT INTO cursorDiskKV VALUES (?, ?)", (f"composerData:{chat_id}", json.dumps(composer))
             )
             for j, bubble in enumerate(bubbles):
                 conn.execute(
                     "INSERT INTO cursorDiskKV VALUES (?, ?)",
-                    (f"bubbleId:c{i}:b{j}", json.dumps(bubble, ensure_ascii=False)),
+                    (f"bubbleId:{chat_id}:b{j}", json.dumps(bubble, ensure_ascii=False)),
                 )
         conn.commit()
         conn.close()
@@ -166,7 +167,8 @@ class ExtractAsks(unittest.TestCase):
                     {"workspaceIdentifier": {"uri": {"fsPath": self.project + "-other"}}},
                     [{"type": 1, "text": "another project"}],
                 ),
-            ]
+            ],
+            ids=["a_b%", "axb10"],
         )
         self.assertEqual(self.run_script("--source", "cursor"), [["2026-09-03", "cursor", ASK]])
 
