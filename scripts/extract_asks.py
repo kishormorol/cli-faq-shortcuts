@@ -114,10 +114,10 @@ PASTE_ONLY = re.compile(r"^\[Pasted text #\d+[^\]]*\]$")
 
 # Secrets people paste into a prompt: vendor key prefixes, credentials in URLs and
 # webhooks, then a catch-all for bare high-entropy tokens. Ordinary prose never matches.
-SECRETS = [
+URL_LOGIN = re.compile(r"(?<=://)[^\s:/@]+:[^\s@/]+(?=@)")
+SECRETS = [URL_LOGIN] + [
     re.compile(p)
     for p in (
-        r"(?<=://)[^\s:/@]+:[^\s@/]+(?=@)",  # user:password@ in a URL
         r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}",  # Anthropic, OpenAI
         r"\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}",  # GitHub
         r"\bglpat-[A-Za-z0-9_-]{20,}",  # GitLab
@@ -183,10 +183,11 @@ LONG_TOKEN = re.compile(r"\S{15}")
 def redact(text):
     """The prompt with each pasted secret replaced, and how many were replaced."""
     has_separator = ":" in text or "=" in text
-    if not has_separator and not LONG_TOKEN.search(text):
+    has_long_token = LONG_TOKEN.search(text)
+    if not has_separator and not has_long_token:
         return text, 0
     count = 0
-    for pattern in SECRETS:
+    for pattern in SECRETS if has_long_token else (URL_LOGIN,):
         text, n = pattern.subn("[REDACTED]", text)
         count += n
     # Include any new LABELLED rule that needs no separator alongside PROSE_KEY.
