@@ -399,6 +399,8 @@ FILLER = frozenset(
 def _words(token):
     """A token's words: letters, combining marks and digits of any script kept, format
     characters (the zero-width joiner) removed, anything else a separator."""
+    if token.isalnum():
+        return [token]
     chars = []
     for ch in token:
         kind = unicodedata.category(ch)
