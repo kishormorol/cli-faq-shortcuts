@@ -387,6 +387,9 @@ class ExtractAsks(unittest.TestCase):
         except (OSError, NotImplementedError):
             self.skipTest("symlinks need extra privileges here")
         self.check_linked_project(real, link)
+        same_slug = os.path.join(os.path.dirname(real), "my-proj")
+        os.symlink(real, same_slug, target_is_directory=True)
+        self.check_linked_project(real, same_slug)
 
     @unittest.skipUnless(WINDOWS, "directory junctions are Windows-only")
     def test_junctioned_project(self):

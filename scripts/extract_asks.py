@@ -201,7 +201,7 @@ def claude_asks(project_dir, distinct=False):
     """With distinct, a turn whose uuid was already read is skipped: a resumed session can
     carry turns copied from an earlier transcript, which would otherwise count twice."""
     home = Path.home() / ".claude"
-    folders = [home / "projects" / slug(p) for p in spellings(project_dir)]
+    folders = list(dict.fromkeys(home / "projects" / slug(p) for p in spellings(project_dir)))
     found = [d for d in folders if d.is_dir()]
     sessions = found[0] if found else folders[-1]
     history = home / "history.jsonl"
