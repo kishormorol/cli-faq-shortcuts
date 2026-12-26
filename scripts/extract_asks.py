@@ -536,6 +536,7 @@ def main():
             rows.append((day, name, text))
             kept += 1
         print(f"{kept} prompts from {name} ({where})", file=sys.stderr)
+        del asks
 
     if len(missing) == len(names):
         missing.append(NO_HISTORY_HINT.format(project=args.project_dir))
