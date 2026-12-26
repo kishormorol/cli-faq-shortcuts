@@ -399,6 +399,8 @@ FILLER = frozenset(
 def _words(token):
     """A token's words: letters, combining marks and digits of any script kept, format
     characters (the zero-width joiner) removed, anything else a separator."""
+    if token.isalnum():
+        return [token]
     chars = []
     for ch in token:
         kind = unicodedata.category(ch)
@@ -433,7 +435,8 @@ def top_asks(rows):
     on count by most recent use, then alphabetically, so the order is the same on every run."""
     groups = {}
     for day, _, text in rows:
-        groups.setdefault(group_key(text), []).append((day, text))
+        key = " ".join(group_key(text))
+        groups.setdefault(key, []).append((day, text))
     result = []
     for members in groups.values():
         if len(members) < 2:
