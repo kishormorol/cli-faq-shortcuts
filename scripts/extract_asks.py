@@ -50,7 +50,6 @@ import errno
 import json
 import os
 import re
-import sqlite3
 import sys
 import unicodedata
 from collections import Counter
@@ -333,6 +332,7 @@ def cursor_asks(project_dir):
     db = cursor_db_path()
     if not db.is_file():
         return None, db
+    import sqlite3
     projects = {norm_path(p) for p in spellings(project_dir)}
     try:
         # Read-only, so a running Cursor holding the database is no obstacle.
