@@ -55,6 +55,7 @@ import sys
 import unicodedata
 from collections import Counter
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 # Codex session sources a person types into. "exec" is a scripted run, and a dict
@@ -207,6 +208,7 @@ def claude_asks(project_dir, distinct=False):
     history = home / "history.jsonl"
     if not found and not history.is_file():
         return None, sessions
+    normalize = lru_cache(maxsize=128)(norm_path)
     asks, seen, uuids = [], set(), set()
     for f in (f for d in found for f in d.glob("*.jsonl")):
         seen.add(f.stem)
@@ -224,7 +226,7 @@ def claude_asks(project_dir, distinct=False):
     projects = {norm_path(p) for p in spellings(project_dir)}
     for entry in read_jsonl(history) if history.is_file() else []:
         where = as_text(entry.get("project"))
-        if not where or norm_path(where) not in projects or as_text(entry.get("sessionId")) in seen:
+        if not where or normalize(where) not in projects or as_text(entry.get("sessionId")) in seen:
             continue
         text = as_text(entry.get("display")).strip()
         if SLASH_OR_SHELL.match(text) or PASTE_ONLY.match(text):
