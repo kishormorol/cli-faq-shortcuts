@@ -230,6 +230,7 @@ python3 ~/.agents/skills/faq-shortcuts/scripts/extract_asks.py ~/my-project | he
 
 This prints `date<TAB>source<TAB>prompt`. Add `--source claude`, `--source codex`, or `--source cursor`
 to read one tool only, and `--since 2026-01-01` to skip older prompts.
+For Cursor, the extractor reads messages by exact chat ID using the existing database index.
 
 ### Extractor options
 
