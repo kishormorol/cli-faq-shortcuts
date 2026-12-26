@@ -259,6 +259,9 @@ class ExtractAsks(unittest.TestCase):
         # Built from pieces so the fixtures never look like a live secret to a scanner.
         token = "A1b2C3d4" * 5
         cases = {
+            "xoxb-" + "1" * 10: "[REDACTED]",
+            "pwd=x": "pwd=[REDACTED]",
+            "a://b:c@d": "a://[REDACTED]@d",
             "here is the key: re_" + token: "here is the key: [REDACTED]",
             "use sk-ant-" + token + " for it": "use [REDACTED] for it",
             "push with ghp_" + token: "push with [REDACTED]",
