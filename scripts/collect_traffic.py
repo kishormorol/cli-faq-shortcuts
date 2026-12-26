@@ -7,6 +7,7 @@ import argparse
 import csv
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,9 +35,10 @@ def main():
         repo = api(prefix)
         snapshot = {"captured_at": now.isoformat(), "repository": args.repo,
                     "stars": repo["stargazers_count"], "forks": repo["forks_count"]}
-        for name, endpoint in [("views", "views"), ("clones", "clones"),
-                               ("referrers", "popular/referrers"), ("paths", "popular/paths")]:
-            snapshot[name] = api(f"{prefix}/traffic/{endpoint}")
+        endpoints = ("views", "clones", "popular/referrers", "popular/paths")
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = pool.map(api, (f"{prefix}/traffic/{path}" for path in endpoints))
+            snapshot.update(zip(("views", "clones", "referrers", "paths"), results))
     except (RuntimeError, OSError, ValueError) as exc:
         ap.exit(1, f"{exc}\n")
     output.mkdir(parents=True, exist_ok=True)
