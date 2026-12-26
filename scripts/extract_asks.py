@@ -186,12 +186,16 @@ def redact(text):
     return text, count
 
 
+ESCAPED_USER_LETTER = re.compile(r"\\u00[67]")
+
+
 def read_jsonl(path, user_only=False):
-    # Keep the first object for Codex metadata. JSON escapes can hide the word "user".
+    # Keep the first object for session metadata. Escapes for u, s, e and r
+    # all start with \u006 or \u007.
     first = True
     with open(path, encoding="utf-8", errors="ignore") as fh:
         for line in fh:
-            if user_only and not first and '"user"' not in line and "\\u" not in line:
+            if user_only and not first and '"user"' not in line and not ESCAPED_USER_LETTER.search(line):
                 continue
             try:
                 value = json.loads(line)
