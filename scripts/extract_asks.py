@@ -186,14 +186,19 @@ def redact(text):
     return text, count
 
 
-def read_jsonl(path):
+def read_jsonl(path, user_only=False):
+    # Keep the first object for Codex metadata. JSON escapes can hide the word "user".
+    first = True
     with open(path, encoding="utf-8", errors="ignore") as fh:
         for line in fh:
+            if user_only and not first and '"user"' not in line and "\\u" not in line:
+                continue
             try:
                 value = json.loads(line)
             except json.JSONDecodeError:
                 continue
             if isinstance(value, dict):
+                first = False
                 yield value
 
 
@@ -210,7 +215,7 @@ def claude_asks(project_dir, distinct=False):
     asks, seen, uuids = [], set(), set()
     for f in (f for d in found for f in d.glob("*.jsonl")):
         seen.add(f.stem)
-        for turn in read_jsonl(f):
+        for turn in read_jsonl(f, user_only=True):
             if turn.get("type") != "user" or turn.get("isMeta") or turn.get("isSidechain"):
                 continue
             uuid = as_text(turn.get("uuid"))
@@ -243,7 +248,7 @@ def codex_asks(project_dir):
     projects = {norm_path(p) for p in spellings(project_dir)}
     asks, matched = [], 0
     for f in root.rglob("*.jsonl"):
-        turns = read_jsonl(f)
+        turns = read_jsonl(f, user_only=True)
         meta = next(turns, {})
         info = as_dict(meta.get("payload"))
         source = info.get("source")
