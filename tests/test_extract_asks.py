@@ -205,12 +205,16 @@ class ExtractAsks(unittest.TestCase):
         root = self.home / ".codex" / "sessions"
         write_jsonl(root / "bad.jsonl", [{"type": "session_meta", "payload": []}])
         write_jsonl(root / "good.jsonl", [
+            None,
             {"type": "session_meta", "payload": {"cwd": self.project, "source": "vscode"}},
             {"type": "response_item", "payload": "invalid"},
             {"type": "response_item", "timestamp": "2026-09-02", "payload": {
                 "role": "user", "content": [{"type": "input_text", "text": ASK}]}},
         ])
-        self.assertEqual(self.run_script("--source", "codex"), [["2026-09-02", "codex", ASK]])
+        with (root / "good.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(r'{"type":"response_item","payload":{"role":"us\u0065r","content":"escaped"}}')
+        self.assertEqual(self.run_script("--source", "codex"),
+                         [["", "codex", "escaped"], ["2026-09-02", "codex", ASK]])
 
     def test_cursor_malformed_records_and_timestamps(self):
         self.cursor_db([
