@@ -438,6 +438,9 @@ def top_asks(rows):
     for members in groups.values():
         if len(members) < 2:
             continue
+        if all(text == members[0][1] for _, text in members):
+            result.append((len(members), *max(members)))
+            continue
         wordings = Counter(text for _, text in members)
         latest = {}
         for day, text in members:
