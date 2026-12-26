@@ -480,6 +480,9 @@ TOP_NOTE = (
 )
 
 
+encode_json = json.JSONEncoder(ensure_ascii=False).encode
+
+
 def main():
     # Run as "python3 - ..." from stdin, argv[0] is "-": name the script in usage instead.
     prog = "extract_asks.py" if sys.argv[0] in ("-", "", "-c") else None
@@ -553,7 +556,7 @@ def main():
     rows.sort()
     for day, name, text in rows:
         if args.format == "jsonl":
-            print(json.dumps({"date": day, "source": name, "prompt": text}, ensure_ascii=False))
+            print(encode_json({"date": day, "source": name, "prompt": text}))
         else:
             print(f"{day}\t{name}\t{text}")
 
@@ -572,7 +575,7 @@ def print_top(rows, args):
     print(f"{len(groups)} asks typed 2+ times; showing the top {len(shown)}", file=sys.stderr)
     for count, day, text in shown:
         if args.format == "jsonl":
-            print(json.dumps({"count": count, "last_date": day, "prompt": text}, ensure_ascii=False))
+            print(encode_json({"count": count, "last_date": day, "prompt": text}))
         else:
             print(f"{count}\t{day}\t{text}")
 
