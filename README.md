@@ -280,6 +280,7 @@ arguments.
   filtered out. Increase `--max-len` if your usual requests are longer.
 - Projects are matched by folder, without recursively including child folders or other
   worktrees. Moving a project does not move the paths recorded in old history.
+  If a symlink and its target share a Claude history folder, the extractor reads it once.
 - Cursor's storage format is undocumented and can change. Chats without a recorded
   workspace or repository cannot be attributed to a project.
 - Malformed records are skipped. An invalid timestamp becomes an unknown date.

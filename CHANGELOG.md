@@ -8,6 +8,11 @@
   the README. Both live on the `gh-pages` branch, so installs don't download them.
 - A new README demo that starts with the `--top` trial command.
 
+### Changed
+
+- A symlink and its target no longer produce duplicate prompts when both point to
+  the same Claude history folder.
+
 ### Removed
 
 - The old `demo.svg` and `scripts/render_demo.py`. The README uses the new demo, and both
