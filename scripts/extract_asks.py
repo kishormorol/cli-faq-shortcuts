@@ -444,6 +444,7 @@ def top_asks(rows):
             latest[text] = max(latest.get(text, ""), day)
         example = min(wordings, key=lambda t: (-wordings[t], _desc(latest[t]), t))
         result.append((len(members), max(day for day, _ in members), example))
+    del groups
     result.sort(key=lambda g: (-g[0], _desc(g[1]), g[2]))
     return result
 
