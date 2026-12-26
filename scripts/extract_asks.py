@@ -55,6 +55,7 @@ import sys
 import unicodedata
 from collections import Counter
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 # Codex session sources a person types into. "exec" is a scripted run, and a dict
@@ -448,6 +449,7 @@ def top_asks(rows):
     return result
 
 
+@lru_cache(maxsize=256)
 def _desc(day):
     """A sort key that puts later YYYY-MM-DD dates first (and an unknown date last)."""
     return tuple(-ord(c) for c in day) + (0,)
