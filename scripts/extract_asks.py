@@ -55,6 +55,7 @@ import sys
 import unicodedata
 from collections import Counter
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 # Codex session sources a person types into. "exec" is a scripted run, and a dict
@@ -519,6 +520,7 @@ def main():
             missing.append(f"{name}: checked, nothing for this folder ({where})")
             continue
         kept = 0
+        redact_prompt = lru_cache(maxsize=256)(redact) if args.max_len <= 400 else redact
         for day, text in asks:
             words = text.split()
             if (
@@ -531,10 +533,11 @@ def main():
                 continue
             text = " ".join(words)
             if not args.no_redact:
-                text, n = redact(text)
+                text, n = redact_prompt(text)
                 redacted += n
             rows.append((day, name, text))
             kept += 1
+        del redact_prompt
         print(f"{kept} prompts from {name} ({where})", file=sys.stderr)
 
     if len(missing) == len(names):
