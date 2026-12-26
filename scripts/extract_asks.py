@@ -197,7 +197,18 @@ def read_jsonl(path):
                 yield value
 
 
-def claude_asks(project_dir, distinct=False):
+def add_ask(asks, day, text, filters):
+    if filters is not None:
+        if not text or len(text) > filters.max_len or day < filters.since or is_wrapper(text):
+            return
+        words = text.split()
+        if len(words) < filters.min_words:
+            return
+        text = " ".join(words)
+    asks.append((day, text))
+
+
+def claude_asks(project_dir, distinct=False, filters=None):
     """With distinct, a turn whose uuid was already read is skipped: a resumed session can
     carry turns copied from an earlier transcript, which would otherwise count twice."""
     home = Path.home() / ".claude"
@@ -220,8 +231,9 @@ def claude_asks(project_dir, distinct=False):
                 uuids.add(uuid)
             seen.add(as_text(turn.get("sessionId")))
             text = prompt_text(as_dict(turn.get("message")).get("content")).strip()
-            asks.append((cursor_day(turn.get("timestamp")), text))
+            add_ask(asks, cursor_day(turn.get("timestamp")), text, filters)
     projects = {norm_path(p) for p in spellings(project_dir)}
+    has_history = False
     for entry in read_jsonl(history) if history.is_file() else []:
         where = as_text(entry.get("project"))
         if not where or norm_path(where) not in projects or as_text(entry.get("sessionId")) in seen:
@@ -229,14 +241,14 @@ def claude_asks(project_dir, distinct=False):
         text = as_text(entry.get("display")).strip()
         if SLASH_OR_SHELL.match(text) or PASTE_ONLY.match(text):
             continue
-        day = cursor_day(entry.get("timestamp"))
-        asks.append((day, text))
-    if not asks and not found:
+        has_history = True
+        add_ask(asks, cursor_day(entry.get("timestamp")), text, filters)
+    if not has_history and not found:
         return None, sessions
     return asks, f"{' + '.join(map(str, found or [sessions]))} + {history}"
 
 
-def codex_asks(project_dir):
+def codex_asks(project_dir, filters=None):
     root = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "sessions"
     if not root.is_dir():
         return None, root
@@ -262,7 +274,7 @@ def codex_asks(project_dir):
             if turn.get("type") != "response_item" or item.get("role") != "user":
                 continue
             text = prompt_text(item.get("content")).strip()
-            asks.append((cursor_day(turn.get("timestamp")), text))
+            add_ask(asks, cursor_day(turn.get("timestamp")), text, filters)
     if not matched:
         return None, root
     return asks, root
@@ -329,7 +341,7 @@ def unreadable_db(db, exc):
     return OSError(errno.EIO, f"{exc}: {db}")
 
 
-def cursor_asks(project_dir):
+def cursor_asks(project_dir, filters=None):
     db = cursor_db_path()
     if not db.is_file():
         return None, db
@@ -364,7 +376,7 @@ def cursor_asks(project_dir):
                 if bubble.get("type") != 1:
                     continue
                 text = as_text(bubble.get("text")).strip()
-                asks.append((cursor_day(bubble.get("createdAt")) or day, text))
+                add_ask(asks, cursor_day(bubble.get("createdAt")) or day, text, filters)
     except sqlite3.Error as exc:
         if "no such table" in str(exc):  # a valid database Cursor has kept no chats in
             return None, db
@@ -508,10 +520,8 @@ def main():
     rows, missing, redacted = [], [], 0
     for name in names:
         try:
-            if args.top and name == "claude":
-                asks, where = SOURCES[name](args.project_dir, distinct=True)
-            else:
-                asks, where = SOURCES[name](args.project_dir)
+            opts = {"distinct": True} if args.top and name == "claude" else {}
+            asks, where = SOURCES[name](args.project_dir, filters=args, **opts)
         except OSError as exc:
             missing.append(f"{name}: could not read session history ({exc.strerror or type(exc).__name__})")
             continue
@@ -520,16 +530,6 @@ def main():
             continue
         kept = 0
         for day, text in asks:
-            words = text.split()
-            if (
-                not text
-                or is_wrapper(text)
-                or len(text) > args.max_len
-                or len(words) < args.min_words
-                or day < args.since
-            ):
-                continue
-            text = " ".join(words)
             if not args.no_redact:
                 text, n = redact(text)
                 redacted += n
