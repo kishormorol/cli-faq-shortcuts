@@ -150,6 +150,9 @@ SECRET_WORD = (
     r"|private[_-]?key|credentials?)(?:[_-]?(?:access[_-]?)?key)?"
 )
 NOT_YET = r"(?!\[REDACTED\])"
+# A lowercase hex key named in prose: "mailgun key 3f2a...". A bare 40-character git SHA
+# has no such word before it and stays.
+PROSE_KEY = re.compile(r"(?i)(\b(?:key|token|secret|password)\s+(?:is\s+)?)[0-9a-f]{32,}\b")
 LABELLED = [
     re.compile(
         r"(?i)((?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]*?" + SECRET_WORD + r"[\"']?\s*[=:]\s*)"
@@ -163,9 +166,7 @@ LABELLED = [
         r"(?:(?:basic|bearer|token|digest)\s+(?=[A-Za-z0-9+/=._~-]{4})|(?=[A-Za-z0-9+/=._~-]{20})))"
         + NOT_YET + r"[A-Za-z0-9+/=._~-]+"
     ),
-    # A lowercase hex key named in prose: "mailgun key 3f2a...". A bare 40-character git SHA
-    # has no such word before it and stays.
-    re.compile(r"(?i)(\b(?:key|token|secret|password)\s+(?:is\s+)?)[0-9a-f]{32,}\b"),
+    PROSE_KEY,
 ]
 
 
@@ -174,13 +175,22 @@ def _keep_label(match):
     return match.group(1) + (f"{quote}[REDACTED]{quote}" if quote else "[REDACTED]")
 
 
+# Keep this check in sync with the patterns above. Without : or =, the shortest
+# match is a Slack token with a five-character prefix and ten more characters.
+LONG_TOKEN = re.compile(r"\S{15}")
+
+
 def redact(text):
     """The prompt with each pasted secret replaced, and how many were replaced."""
+    has_separator = ":" in text or "=" in text
+    if not has_separator and not LONG_TOKEN.search(text):
+        return text, 0
     count = 0
     for pattern in SECRETS:
         text, n = pattern.subn("[REDACTED]", text)
         count += n
-    for pattern in LABELLED:
+    # Include any new LABELLED rule that needs no separator alongside PROSE_KEY.
+    for pattern in LABELLED if has_separator else (PROSE_KEY,):
         text, n = pattern.subn(_keep_label, text)
         count += n
     return text, count
