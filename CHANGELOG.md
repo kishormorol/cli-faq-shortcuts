@@ -7,6 +7,11 @@
 - A [project site](https://kishormorol.github.io/cli-faq-shortcuts/), and two pictures in
   the README. Both live on the `gh-pages` branch, so installs don't download them.
 - A new README demo that starts with the `--top` trial command.
+- The proposal table now marks each shortcut as read or write, lists the files a write
+  shortcut may edit, and gives a confidence for each group with a few redacted example
+  phrasings. A group with low confidence shows its count as a range. An ask that reads
+  and an ask that writes are kept as separate shortcuts, even when worded alike. A write
+  shortcut records the files it may edit. Suggested by Edwyn Luo and Shadab Ali.
 
 ### Removed
 

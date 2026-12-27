@@ -578,6 +578,8 @@ class ExtractAsks(unittest.TestCase):
         key = extract_asks.group_key
         self.assertEqual(key("Please, can you run the TESTS?"), key("run tests"))
         self.assertNotEqual(key("fix a.py"), key("fix py"))
+        # A question and an action on the same thing stay in separate groups.
+        self.assertNotEqual(key("check the point mapping"), key("fix the point mapping"))
         # Bengali vowel signs (combining marks) are part of the word, and a zero-width
         # joiner does not split it.
         self.assertEqual(key("কী"), ("কী",))
