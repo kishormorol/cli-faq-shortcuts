@@ -124,7 +124,10 @@ does a dry run first and waits for your yes, so a typo stops at the preview.
    because you didn't type those.
 2. **Cluster.** The agent groups prompts by intent, whatever the wording, and counts them.
 3. **Check.** It looks for shortcuts you already have and the tools your project already has.
-4. **Propose.** You get a table of shortcut, the ask it replaces, and how often you asked.
+4. **Propose.** You get a table of shortcut, the ask it replaces, how often you asked, how
+   confident the grouping is, whether the shortcut only reads or also writes, and which
+   files a write shortcut may edit. A few of your own phrasings are listed under each row.
+   "Check the mapping" and "fix the mapping" stay two shortcuts. Nothing is written yet.
    You pick.
 5. **Write.** Each chosen shortcut becomes a `SKILL.md` in `.claude/skills/`, linked into
    `.agents/skills/` so all three agents load it, committed so your team gets it too.

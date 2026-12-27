@@ -63,6 +63,18 @@ Read the whole list. Group prompts that want the same outcome whatever their wor
 ("how many joined", "how many confirmed", "how many members now" → one head-count ask).
 Count each cluster and keep 2–3 verbatim phrasings, which become the description's triggers.
 
+Mark each cluster **read** or **write** by what the asks let the agent change. A read
+cluster only looks things up and reports. A write cluster edits files, sends, deploys or
+deletes. Keep the two apart even when the wording is almost the same: "check the point
+mapping" and "fix the point mapping" are two clusters, and they become two shortcuts. If
+one cluster holds both kinds of ask, split it and count each part on its own.
+
+Give each cluster a confidence, because a count is only as good as the grouping under it:
+- **high**: the prompts ask for the same outcome in nearly the same words.
+- **medium**: the wording varies, and every prompt still clearly wants the same outcome.
+- **low**: some prompts were a judgement call. Give the count as a range (such as 12–20)
+  and say which phrasings were doubtful.
+
 A cluster earns a shortcut when:
 - it recurs (roughly 5+ times, or on most working days), and
 - it takes more than one lookup to answer properly, or it has already gone wrong at least
@@ -82,9 +94,24 @@ most valuable part of each skill.
 
 ## 4. Propose before writing
 
-Show the user a short table with shortcut name, the ask it replaces, and how often it
-appeared. Let them pick. Short names beat descriptive ones here, because the point is less
-typing. Use one lowercase word, and never shadow a built-in command.
+This step is the dry run for the whole skill: nothing is written until the user has seen
+it and picked. Show a short table with these columns:
+
+| Shortcut | Replaces | Count | Confidence | Access | May edit |
+|---|---|---|---|---|---|
+| `/mapping` | "check the point mapping" | 18 | high | read | nothing |
+| `/fixmap` | "fix the point mapping" | 6 | medium | write | `config/points.csv` |
+
+Under the table, list 2–3 verbatim phrasings for each row, taken from the redacted list, so
+the user can see what was grouped. For a write shortcut, "May edit" names the files or
+paths it is allowed to change, and what it sends or deploys if it does that. Take them from
+the existing tool and the commits behind the asks. If you cannot name them, say so in the
+row and do not guess.
+
+Put the low-confidence rows last and say what made them doubtful. Let the user pick, and
+let them move a phrasing to another row or drop it before anything is written. Short names
+beat descriptive ones here, because the point is less typing. Use one lowercase word, and
+never shadow a built-in command.
 
 ## 5. Write each skill
 
@@ -119,6 +146,8 @@ Report only / Dry run first — **never <write/send> from this skill without a y
 Rules:
 - **Split reading from acting.** Question skills only report. Action skills dry-run, show the
   list with every exclusion and its reason, then apply only after a yes.
+- **Name what a write skill may edit.** Copy the "May edit" entry the user approved in
+  step 4 into the skill, under its first line. Anything outside that list needs a new yes.
 - **Point to the source for every trap**, like the script header, commit or incident. If you
   can't trace a trap to something that happened, leave it out.
 - Verify every field, flag and file name against the code before you write it down. A
