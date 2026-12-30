@@ -342,7 +342,7 @@ def cursor_asks(project_dir):
     try:
         started = {}
         for key, value in conn.execute(
-            "SELECT key, value FROM cursorDiskKV WHERE key LIKE 'composerData:%'"
+            "SELECT key, value FROM cursorDiskKV WHERE key GLOB 'composerData:*'"
         ):
             try:
                 data = as_dict(json.loads(value))
@@ -354,8 +354,11 @@ def cursor_asks(project_dir):
             return None, db
         asks = []
         for composer_id, day in started.items():
+            # The range from ":" up to ";" matches the literal prefix using the key index.
+            prefix = f"bubbleId:{composer_id}"
             for (value,) in conn.execute(
-                "SELECT value FROM cursorDiskKV WHERE key LIKE ?", (f"bubbleId:{composer_id}:%",)
+                "SELECT value FROM cursorDiskKV WHERE key >= ? AND key < ?",
+                (prefix + ":", prefix + ";"),
             ):
                 try:
                     bubble = as_dict(json.loads(value))

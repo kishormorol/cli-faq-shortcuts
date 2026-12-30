@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- Cursor now matches chat IDs literally. An ID containing `_` or `%` could include
+  prompts from another chat.
+
 ### Added
 
 - A [project site](https://kishormorol.github.io/cli-faq-shortcuts/), and two pictures in
