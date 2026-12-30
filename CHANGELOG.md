@@ -18,6 +18,11 @@
   and an ask that writes are kept as separate shortcuts, even when worded alike. A write
   shortcut records the files it may edit. Suggested by Edwyn Luo and Shadab Ali.
 
+### Changed
+
+- A symlink and its target no longer produce duplicate prompts when both point to
+  the same Claude history folder.
+
 ### Removed
 
 - The old `demo.svg` and `scripts/render_demo.py`. The README uses the new demo, and both
