@@ -330,16 +330,19 @@ def cursor_db_path():
     return base / "Cursor" / "User" / "globalStorage" / "state.vscdb"
 
 
+format_day = lru_cache(maxsize=128)(date.isoformat)
+
+
 def cursor_day(ts):
     """A Cursor timestamp as YYYY-MM-DD: epoch milliseconds, or ISO text in older data."""
     if isinstance(ts, (int, float)) and not isinstance(ts, bool):
         try:
-            return datetime.fromtimestamp(ts / 1000, timezone.utc).date().isoformat()
+            return format_day(datetime.fromtimestamp(ts / 1000, timezone.utc).date())
         except (OverflowError, OSError, ValueError):
             return ""
     if isinstance(ts, str):
         try:
-            return date.fromisoformat(ts[:10]).isoformat()
+            return format_day(date.fromisoformat(ts[:10]))
         except ValueError:
             pass
     return ""
