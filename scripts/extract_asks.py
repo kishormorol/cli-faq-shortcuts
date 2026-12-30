@@ -421,6 +421,8 @@ FILLER = frozenset(
 )
 
 
+# Callers must treat the cached word lists as read-only.
+@lru_cache(maxsize=512)
 def _words(token):
     """A token's words: letters, combining marks and digits of any script kept, format
     characters (the zero-width joiner) removed, anything else a separator."""
@@ -473,6 +475,7 @@ def top_asks(rows):
         example = min(wordings, key=lambda t: (-wordings[t], _desc(latest[t]), t))
         result.append((len(members), max(day for day, _ in members), example))
     result.sort(key=lambda g: (-g[0], _desc(g[1]), g[2]))
+    _words.cache_clear()
     return result
 
 
